@@ -7,6 +7,7 @@ use App\Http\Requests\LeadRequest;
 use App\Models\Lead;
 use App\Models\LeadNote;
 use App\Models\Service;
+use App\Models\ServicePackage;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ class LeadController extends Controller
         $dateTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('date_to')) ? $request->query('date_to') : '';
 
         $leads = Lead::query()
-            ->with(['service:id,title', 'assignedUser:id,name', 'latestNote'])
+            ->with(['service:id,title', 'package:id,name', 'assignedUser:id,name', 'latestNote'])
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
                 $query->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
@@ -83,7 +84,7 @@ class LeadController extends Controller
 
     public function show(Lead $lead): View
     {
-        $lead->load(['service:id,title', 'assignedUser:id,name,email', 'notes.user:id,name']);
+        $lead->load(['service:id,title', 'package:id,name,price_label', 'assignedUser:id,name,email', 'notes.user:id,name']);
 
         return view('admin.leads.show', [
             'lead' => $lead,
@@ -126,6 +127,7 @@ class LeadController extends Controller
         return [
             'lead' => $lead,
             'services' => Service::query()->orderBy('title')->get(['id', 'title']),
+            'packages' => ServicePackage::query()->active()->ordered()->get(['id', 'name', 'price_label']),
             'users' => User::query()->orderBy('name')->get(['id', 'name', 'email']),
         ];
     }

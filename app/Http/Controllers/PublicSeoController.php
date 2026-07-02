@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Blog;
 use App\Models\BlogCategory;
 use App\Models\Page;
+use App\Models\Portfolio;
+use App\Models\PortfolioCategory;
 use App\Models\SchemaMarkup;
 use App\Models\SeoPage;
 use App\Services\SeoManager;
@@ -98,6 +100,7 @@ class PublicSeoController extends Controller
             ['/services', 'static', null, 'services'],
             ['/gallery', 'static', null, 'gallery'],
             ['/blog', 'static', null, 'blog'],
+            ['/portfolio', 'static', null, 'portfolio'],
             ['/contact', 'static', null, 'contact'],
         ] as [$path, $type, $relatedId, $pageKey]) {
             $this->addEntry($entries, $seoPages, $seoManager, $path, $type, $relatedId, $pageKey, null, $defaultIndex);
@@ -113,6 +116,14 @@ class PublicSeoController extends Controller
 
         BlogCategory::query()->active()->get()->each(function (BlogCategory $category) use ($entries, $seoPages, $seoManager, $defaultIndex) {
             $this->addEntry($entries, $seoPages, $seoManager, '/blog?category='.$category->slug, 'blog_category', $category->id, null, $category->updated_at, $defaultIndex);
+        });
+
+        Portfolio::query()->published()->get()->each(function (Portfolio $portfolio) use ($entries, $seoPages, $seoManager, $defaultIndex) {
+            $this->addEntry($entries, $seoPages, $seoManager, '/portfolio/'.$portfolio->slug, 'portfolio', $portfolio->id, null, $portfolio->updated_at, $defaultIndex);
+        });
+
+        PortfolioCategory::query()->active()->get()->each(function (PortfolioCategory $category) use ($entries, $seoPages, $seoManager, $defaultIndex) {
+            $this->addEntry($entries, $seoPages, $seoManager, '/portfolio/category/'.$category->slug, 'portfolio_category', $category->id, null, $category->updated_at, $defaultIndex);
         });
 
         foreach ($seoPages as $seoPage) {

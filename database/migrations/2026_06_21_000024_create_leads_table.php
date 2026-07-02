@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('subject')->nullable();
             $table->longText('message')->nullable();
             $table->foreignId('service_id')->nullable()->constrained()->nullOnDelete();
-            $table->enum('source', ['contact_form', 'quote_request', 'service_enquiry', 'phone_call', 'whatsapp', 'manual', 'other'])->default('manual');
+            $table->enum('source', ['contact_form', 'quote_request', 'service_enquiry', 'demo_request', 'phone_call', 'whatsapp', 'manual', 'other'])->default('manual');
             $table->enum('status', ['new', 'contacted', 'follow_up', 'interested', 'converted', 'not_interested', 'spam', 'closed'])->default('new');
             $table->enum('priority', ['low', 'medium', 'high', 'urgent'])->default('medium');
             $table->string('budget', 100)->nullable();

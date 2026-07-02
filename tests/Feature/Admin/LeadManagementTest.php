@@ -104,6 +104,40 @@ class LeadManagementTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors(['website']);
     }
 
+    public function test_public_demo_request_saves_to_existing_lead_system(): void
+    {
+        $this->postJson(route('frontend.leads.store'), [
+            'name' => 'Demo Customer',
+            'message' => 'Business type: Clinic',
+            'source' => 'demo_request',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['phone']);
+
+        $this->postJson(route('frontend.leads.store'), [
+            'name' => 'Demo Customer',
+            'phone' => '+91 98765 43210',
+            'whatsapp' => '+91 98765 43210',
+            'email' => 'demo@example.com',
+            'company_name' => 'City Clinic',
+            'subject' => 'Free demo request - Clinic Website',
+            'message' => "Business type: Clinic\nRequirement: Business Website\nPreferred demo type: Clinic Demo",
+            'budget' => 'Rs. 10,000 - Rs. 25,000',
+            'preferred_contact_method' => 'whatsapp',
+            'source' => 'demo_request',
+        ])->assertCreated()->assertJsonStructure(['message']);
+
+        $this->assertDatabaseHas('leads', [
+            'name' => 'Demo Customer',
+            'company_name' => 'City Clinic',
+            'source' => 'demo_request',
+            'status' => 'new',
+            'priority' => 'medium',
+        ]);
+        $this->assertDatabaseHas('admin_notifications', [
+            'title' => 'New Lead Received',
+            'module' => 'leads',
+        ]);
+    }
+
     public function test_contact_message_can_be_converted_without_changing_original_module(): void
     {
         $admin = User::factory()->create();

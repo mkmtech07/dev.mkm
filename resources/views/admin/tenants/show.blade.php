@@ -70,6 +70,49 @@
                     @endif
                 </div>
             </div>
+
+            @php($currentSubscription = $tenant->currentSubscription)
+            <div class="card content-card mt-4">
+                <div class="card-header">
+                    <h2 class="h5 mb-1">Subscription</h2>
+                    <p class="text-secondary small mb-0">Manual payment and expiry tracking.</p>
+                </div>
+                <div class="card-body p-4">
+                    @if($currentSubscription)
+                        @if(in_array($currentSubscription->status, ['due', 'overdue', 'expired'], true))
+                            <div class="alert alert-warning small mb-3">
+                                This client has a {{ \App\Models\TenantSubscription::label($currentSubscription->status) }} subscription. Tenant status was not changed automatically.
+                            </div>
+                        @endif
+                        <dl class="row mb-3">
+                            <dt class="col-5">Plan</dt>
+                            <dd class="col-7">{{ $currentSubscription->plan?->name ?: 'Custom plan' }}</dd>
+                            <dt class="col-5">Status</dt>
+                            <dd class="col-7"><span class="badge {{ $currentSubscription->statusBadgeClass() }}">{{ \App\Models\TenantSubscription::label($currentSubscription->status) }}</span></dd>
+                            <dt class="col-5">Payment</dt>
+                            <dd class="col-7"><span class="badge {{ $currentSubscription->paymentStatusBadgeClass() }}">{{ \App\Models\TenantSubscription::label($currentSubscription->payment_status) }}</span></dd>
+                            <dt class="col-5">End date</dt>
+                            <dd class="col-7">{{ $currentSubscription->end_date?->format('d M Y') ?: 'No expiry' }}</dd>
+                            <dt class="col-5">Due amount</dt>
+                            <dd class="col-7 mb-0">{{ number_format((float) $currentSubscription->due_amount, 2) }}</dd>
+                        </dl>
+                    @else
+                        <p class="text-secondary mb-3">No subscription has been attached to this tenant yet.</p>
+                    @endif
+
+                    <div class="d-flex flex-wrap gap-2">
+                        @if(auth()->user()->hasPermission('tenant_subscriptions.create'))
+                            <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.tenant-subscriptions.create', ['tenant_id' => $tenant->id]) }}">Add subscription</a>
+                        @endif
+                        @if($currentSubscription && auth()->user()->hasPermission('tenant_payments.create'))
+                            <a class="btn btn-sm btn-outline-success" href="{{ route('admin.tenant-payments.create', ['tenant_id' => $tenant->id, 'tenant_subscription_id' => $currentSubscription->id]) }}">Add payment</a>
+                        @endif
+                        @if(auth()->user()->hasPermission('tenant_invoices.view'))
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.tenant-invoices.index', ['tenant_id' => $tenant->id]) }}">View invoices</a>
+                        @endif
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="col-xl-8">

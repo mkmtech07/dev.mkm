@@ -19,6 +19,21 @@ window.addEventListener('resize', () => {
     }
 });
 
+document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+    button.addEventListener('click', () => {
+        const input = document.querySelector(button.dataset.passwordTarget || '');
+        if (! input) return;
+
+        const isPassword = input.getAttribute('type') === 'password';
+        input.setAttribute('type', isPassword ? 'text' : 'password');
+        button.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+
+        const icon = button.querySelector('i');
+        icon?.classList.toggle('bi-eye', ! isPassword);
+        icon?.classList.toggle('bi-eye-slash', isPassword);
+    });
+});
+
 const notificationDropdown = document.querySelector('[data-notification-dropdown]');
 
 if (notificationDropdown) {

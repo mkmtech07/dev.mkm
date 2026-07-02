@@ -130,7 +130,7 @@ class TenantController extends Controller
     public function show(Tenant $tenant): View
     {
         return view('admin.tenants.show', [
-            'tenant' => $tenant->load('setting'),
+            'tenant' => $tenant->load(['setting', 'currentSubscription.plan']),
             'counts' => $this->contentCounts($tenant),
         ]);
     }

@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Throwable;
 
 class TenantManager
 {
@@ -131,6 +132,8 @@ class TenantManager
             || $request->is('dashboard')
             || $request->is('profile*')
             || $request->is('login')
+            || $request->is('install')
+            || $request->is('install/*')
             || $request->is('register')
             || $request->is('logout')
             || $request->is('forgot-password')
@@ -165,7 +168,11 @@ class TenantManager
 
     private function tenantsReady(): bool
     {
-        return Schema::hasTable('tenants');
+        try {
+            return Schema::hasTable('tenants');
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     private function normalizedHost(?string $host): ?string

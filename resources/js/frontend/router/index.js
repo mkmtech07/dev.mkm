@@ -7,6 +7,7 @@ import BlogPage from '../pages/BlogPage.vue';
 import BlogDetails from '../pages/BlogDetails.vue';
 import ContactPage from '../pages/ContactPage.vue';
 import DynamicPage from '../pages/DynamicPage.vue';
+import { trackPageView } from '../analytics';
 import { loadRouteSeo } from '../siteSettings';
 
 const router = createRouter({
@@ -29,6 +30,7 @@ const router = createRouter({
 router.afterEach((to) => {
     if (! window.__MAINTENANCE_ACTIVE__) {
         loadRouteSeo(to.fullPath);
+        window.setTimeout(() => trackPageView(to), 250);
     }
 });
 

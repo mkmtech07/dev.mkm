@@ -28,6 +28,10 @@ const fallback = {
 };
 
 export const siteSettings = reactive({ ...fallback, ...injected });
+const bootstrapSecondaryColor = '#6c757d';
+const bootstrapSecondaryRgb = '108, 117, 125';
+const bootstrapBodySecondaryColor = 'rgba(33, 37, 41, 0.75)';
+const bootstrapBodySecondaryRgb = '33, 37, 41';
 
 const ensureMeta = (selector, attributes) => {
     let element = document.querySelector(selector);
@@ -152,21 +156,18 @@ const applyTheme = () => {
     root.style.setProperty('--site-primary-color', siteSettings.primaryColor || fallback.primaryColor);
     root.style.setProperty('--site-secondary-color', siteSettings.secondaryColor || fallback.secondaryColor);
     root.style.setProperty('--bs-primary', siteSettings.primaryColor || fallback.primaryColor);
-    root.style.setProperty('--bs-secondary', siteSettings.secondaryColor || fallback.secondaryColor);
+    root.style.setProperty('--bs-secondary', bootstrapSecondaryColor);
+    root.style.setProperty('--bs-secondary-rgb', bootstrapSecondaryRgb);
     root.style.setProperty('--bs-link-color', siteSettings.primaryColor || fallback.primaryColor);
-    root.style.setProperty('--bs-secondary-color', siteSettings.secondaryColor || fallback.secondaryColor);
+    root.style.setProperty('--bs-secondary-color', bootstrapBodySecondaryColor);
+    root.style.setProperty('--bs-secondary-color-rgb', bootstrapBodySecondaryRgb);
 
     const primaryRgb = hexToRgb(siteSettings.primaryColor);
-    const secondaryRgb = hexToRgb(siteSettings.secondaryColor);
     if (primaryRgb) {
         root.style.setProperty('--bs-primary-rgb', primaryRgb);
         root.style.setProperty('--bs-link-color-rgb', primaryRgb);
         root.style.setProperty('--bs-primary-bg-subtle', `rgba(${primaryRgb}, 0.12)`);
         root.style.setProperty('--bs-primary-text-emphasis', siteSettings.primaryColor || fallback.primaryColor);
-    }
-    if (secondaryRgb) {
-        root.style.setProperty('--bs-secondary-rgb', secondaryRgb);
-        root.style.setProperty('--bs-secondary-color-rgb', secondaryRgb);
     }
 };
 

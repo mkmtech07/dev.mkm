@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Throwable;
 
 class MaintenanceSetting extends Model
 {
@@ -19,6 +20,7 @@ class MaintenanceSetting extends Model
         '/admin',
         '/dashboard',
         '/profile',
+        '/install',
         '/login',
         '/logout',
         '/register',
@@ -77,7 +79,11 @@ class MaintenanceSetting extends Model
 
     public static function firstSetting(): ?self
     {
-        if (! Schema::hasTable('maintenance_settings')) {
+        try {
+            if (! Schema::hasTable('maintenance_settings')) {
+                return null;
+            }
+        } catch (Throwable) {
             return null;
         }
 

@@ -25,5 +25,8 @@ class DatabaseSeeder extends Seeder
 
         $this->call(RolePermissionSeeder::class);
         $this->call(EmailTemplateSeeder::class);
+        $this->call(ServicePackageSeeder::class);
+        $this->call(FollowUpMessageTemplateSeeder::class);
+        $this->call(SalesPagesSeeder::class);
     }
 }

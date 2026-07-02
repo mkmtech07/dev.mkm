@@ -28,6 +28,8 @@ import { maintenanceStatus } from '../maintenance';
     color-scheme: light;
     --site-primary-color: #0d6efd;
     --site-secondary-color: #6c757d;
+    --site-muted-text-color: #6c757d;
+    --site-body-secondary-color: rgba(33, 37, 41, 0.75);
 }
 
 body {
@@ -41,7 +43,8 @@ body {
 }
 
 .text-primary { color: var(--site-primary-color) !important; }
-.text-secondary { color: var(--site-secondary-color) !important; }
+.text-secondary { color: var(--site-muted-text-color) !important; }
+.text-body-secondary { color: var(--site-body-secondary-color) !important; }
 .bg-primary { background-color: var(--site-primary-color) !important; }
 .bg-secondary { background-color: var(--site-secondary-color) !important; }
 .border-primary { border-color: var(--site-primary-color) !important; }

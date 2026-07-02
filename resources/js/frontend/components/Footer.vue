@@ -1,4 +1,5 @@
 <script setup>
+import DOMPurify from 'dompurify';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { siteSettings } from '../siteSettings';
 
@@ -118,6 +119,9 @@ const defaultSocialIcons = {
 const socialIcon = (social) => (
     social.icon || defaultSocialIcons[String(social.platform || '').toLowerCase()] || ''
 );
+const safeFooterContent = (content) => DOMPurify.sanitize(content || '', {
+    USE_PROFILES: { html: true },
+});
 
 const subscribeNewsletter = async () => {
     if (newsletterLoading.value) return;
@@ -193,7 +197,7 @@ onBeforeUnmount(() => {
                 <div class="footer-brand">
                     <img v-if="settings.footer_logo" class="footer-logo mb-3" :src="settings.footer_logo" :alt="`${siteSettings.siteName} footer logo`">
                     <h2 v-else class="h4 fw-bold">{{ siteSettings.siteName }}</h2>
-                    <p v-if="settings.footer_description" class="text-white-50 footer-copy">{{ settings.footer_description }}</p>
+                    <div v-if="settings.footer_description" class="text-white-50 footer-copy" v-html="safeFooterContent(settings.footer_description)"></div>
 
                     <ul v-if="!hasSection('contact') && (settings.phone || settings.email || settings.address)" class="list-unstyled small text-white-50 mb-3">
                         <li v-if="settings.phone" class="mb-2"><a class="footer-link" :href="`tel:${settings.phone}`">{{ settings.phone }}</a></li>
@@ -211,10 +215,10 @@ onBeforeUnmount(() => {
                 <div v-for="section in sections" :key="`${section.type}-${section.title}`" class="footer-section">
                     <h2 class="h6 text-uppercase fw-bold mb-3">{{ section.title }}</h2>
 
-                    <p v-if="['about', 'links', 'social', 'custom'].includes(section.type) && section.content" class="footer-copy text-white-50">{{ section.content }}</p>
+                    <div v-if="['about', 'links', 'social', 'custom'].includes(section.type) && section.content" class="footer-copy text-white-50" v-html="safeFooterContent(section.content)"></div>
 
                     <template v-if="section.type === 'contact'">
-                        <p v-if="section.content" class="footer-copy text-white-50">{{ section.content }}</p>
+                        <div v-if="section.content" class="footer-copy text-white-50" v-html="safeFooterContent(section.content)"></div>
                         <ul class="list-unstyled small mb-0">
                             <li v-if="settings.phone" class="mb-2"><a class="footer-link" :href="`tel:${settings.phone}`">{{ settings.phone }}</a></li>
                             <li v-if="settings.email" class="mb-2"><a class="footer-link" :href="`mailto:${settings.email}`">{{ settings.email }}</a></li>
@@ -231,7 +235,7 @@ onBeforeUnmount(() => {
                     </div>
 
                     <template v-if="section.type === 'newsletter'">
-                        <p v-if="section.content" class="footer-copy text-white-50">{{ section.content }}</p>
+                        <div v-if="section.content" class="footer-copy text-white-50" v-html="safeFooterContent(section.content)"></div>
                         <form class="newsletter-form" @submit.prevent="subscribeNewsletter">
                             <label class="visually-hidden" :for="`newsletter-email-${section.title}`">Email address</label>
                             <div class="input-group">
@@ -266,7 +270,7 @@ onBeforeUnmount(() => {
             </div>
         </div>
 
-        <div class="footer-bottom border-top border-secondary border-opacity-25 py-3">
+        <div class="footer-bottom py-3">
             <div class="container text-center text-md-start small text-white-50">
                 {{ settings.copyright_text || `© ${currentYear} ${siteSettings.siteName}. All rights reserved.` }}
             </div>

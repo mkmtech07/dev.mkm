@@ -2,31 +2,53 @@
 
 use App\Http\Controllers\Admin\AboutSectionController;
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\Api\AdminNotificationApiController;
 use App\Http\Controllers\Admin\Api\MediaPickerController;
 use App\Http\Controllers\Admin\BlogCategoryController;
 use App\Http\Controllers\Admin\BlogController;
 use App\Http\Controllers\Admin\BackupController;
+use App\Http\Controllers\Admin\ClientProjectController;
+use App\Http\Controllers\Admin\ClientRequirementController;
 use App\Http\Controllers\Admin\ContactMessageController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DemoSetupController;
 use App\Http\Controllers\Admin\EmailAutomationSettingController;
 use App\Http\Controllers\Admin\EmailTemplateController;
 use App\Http\Controllers\Admin\FaqController;
+use App\Http\Controllers\Admin\FollowUpMessageTemplateController;
 use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\HeroSliderController;
 use App\Http\Controllers\Admin\LeadController;
 use App\Http\Controllers\Admin\LeadNoteController;
 use App\Http\Controllers\Admin\MailLogController;
 use App\Http\Controllers\Admin\MailSettingController;
+use App\Http\Controllers\Admin\MaintenanceToolController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\MenuItemController;
 use App\Http\Controllers\Admin\NewsletterSubscriberController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PermissionController;
+use App\Http\Controllers\Admin\PortfolioCategoryController;
+use App\Http\Controllers\Admin\PortfolioController;
+use App\Http\Controllers\Admin\QaChecklistRunController;
+use App\Http\Controllers\Admin\QaChecklistTemplateController;
+use App\Http\Controllers\Admin\ProposalController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\RestoreController;
 use App\Http\Controllers\Admin\ServiceController;
+use App\Http\Controllers\Admin\ServicePackageController;
+use App\Http\Controllers\Admin\SubscriptionDashboardController;
+use App\Http\Controllers\Admin\SubscriptionPlanController;
+use App\Http\Controllers\Admin\SystemHealthController;
 use App\Http\Controllers\Admin\TenantController;
+use App\Http\Controllers\Admin\TenantClonerController;
+use App\Http\Controllers\Admin\TenantInvoiceController;
+use App\Http\Controllers\Admin\TenantPaymentController;
 use App\Http\Controllers\Admin\TenantSettingController;
+use App\Http\Controllers\Admin\TenantSubscriptionController;
+use App\Http\Controllers\Admin\TenantTemplateController;
 use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\Admin\TeamMemberController;
 use App\Http\Controllers\Admin\UserRoleController;
@@ -51,7 +73,11 @@ use App\Http\Controllers\Frontend\MaintenanceStatusController as FrontendMainten
 use App\Http\Controllers\Frontend\MenuController as FrontendMenuController;
 use App\Http\Controllers\Frontend\ThemeSettingController as FrontendThemeSettingController;
 use App\Http\Controllers\Frontend\WebsiteSettingController as FrontendWebsiteSettingController;
+use App\Http\Controllers\InstallerController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicAnalyticsController;
+use App\Http\Controllers\Public\ClientRequirementFormController;
+use App\Http\Controllers\Public\PortfolioController as PublicPortfolioController;
 use App\Http\Controllers\PublicLeadController;
 use App\Http\Controllers\PublicNewsletterSubscriberController;
 use App\Http\Controllers\PublicSeoController;
@@ -62,6 +88,8 @@ use App\Models\HeroSlider;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\Service;
+use App\Services\ServicePackageService;
+use Illuminate\Support\Facades\Schema;
 use App\Models\Testimonial;
 use App\Models\TeamMember;
 use Illuminate\Support\Facades\Route;
@@ -81,6 +109,17 @@ Route::post('/api/newsletter/subscribe', [PublicNewsletterSubscriberController::
 Route::post('/api/newsletter/unsubscribe', [PublicNewsletterSubscriberController::class, 'unsubscribe'])
     ->middleware('throttle:10,1')
     ->name('frontend.newsletter.unsubscribe');
+Route::post('/api/analytics/track', [PublicAnalyticsController::class, 'track'])
+    ->middleware('throttle:60,1')
+    ->name('api.analytics.track');
+
+Route::prefix('install')
+    ->name('installer.')
+    ->middleware('throttle:10,1')
+    ->group(function (): void {
+        Route::get('/', [InstallerController::class, 'index'])->name('welcome');
+        Route::post('/', [InstallerController::class, 'store'])->name('run');
+    });
 
 Route::get('/api/hero-sliders', function () {
     $sliders = HeroSlider::query()
@@ -118,6 +157,14 @@ Route::get('/api/services', function () {
 
     return response()->json(['data' => $services]);
 })->name('frontend.services.index');
+
+Route::get('/api/service-packages', function (ServicePackageService $service) {
+    if (! Schema::hasTable('service_packages')) {
+        return response()->json(['data' => []]);
+    }
+
+    return response()->json(['data' => $service->pricingPlans()]);
+})->name('frontend.service-packages.index');
 
 Route::get('/api/about-section', function () {
     $aboutSection = AboutSection::query()
@@ -235,6 +282,26 @@ Route::get('/api/blogs', [FrontendBlogController::class, 'index'])
 Route::get('/api/blogs/{slug}', [FrontendBlogController::class, 'show'])
     ->where('slug', '[A-Za-z0-9-]+')
     ->name('frontend.blogs.show');
+Route::get('/api/portfolios', [PublicPortfolioController::class, 'index'])
+    ->name('frontend.portfolios.index');
+Route::get('/api/portfolios/featured', [PublicPortfolioController::class, 'featured'])
+    ->name('frontend.portfolios.featured');
+Route::get('/api/portfolio-categories', [PublicPortfolioController::class, 'categories'])
+    ->name('frontend.portfolio-categories.index');
+Route::get('/api/portfolios/{slug}', [PublicPortfolioController::class, 'show'])
+    ->where('slug', '[A-Za-z0-9-]+')
+    ->name('frontend.portfolios.show');
+
+Route::get('/proposal/{proposalNo}/{token}', [ProposalController::class, 'publicShow'])
+    ->where('proposalNo', '[A-Za-z0-9-]+')
+    ->name('proposals.public.show');
+Route::get('/client-requirement/{token}', [ClientRequirementFormController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]+')
+    ->name('client-requirements.public.show');
+Route::post('/client-requirement/{token}', [ClientRequirementFormController::class, 'submit'])
+    ->where('token', '[A-Za-z0-9]+')
+    ->middleware('throttle:5,1')
+    ->name('client-requirements.public.submit');
 
 Route::post('/contact-messages', [FrontendContactMessageController::class, 'store'])
     ->middleware('throttle:6,1')
@@ -272,31 +339,62 @@ Route::get('/api/pages/{slug}/blocks', function (string $slug) {
         return response()->json(['message' => 'Page not found.'], 404);
     }
 
+    $packagePlans = Schema::hasTable('service_packages')
+        ? app(ServicePackageService::class)->pricingPlans()
+        : [];
+    $featuredPackagePlans = Schema::hasTable('service_packages')
+        ? app(ServicePackageService::class)->pricingPlans(6, true)
+        : [];
+    $packageOptions = collect($packagePlans)
+        ->map(fn (array $package) => [
+            'id' => $package['id'],
+            'name' => $package['name'],
+            'type' => $package['type'],
+            'price_label' => $package['price_label'],
+        ])
+        ->values()
+        ->all();
+
     $blocks = $page->activeBlocks()
         ->get()
-        ->map(fn (PageBlock $block) => [
-            'title' => $block->title,
-            'subtitle' => $block->subtitle,
-            'block_key' => $block->block_key,
-            'type' => $block->type,
-            'content' => $block->publicContent(),
-            'image' => $block->image ? asset($block->image) : null,
-            'background_image' => $block->background_image ? asset($block->background_image) : null,
-            'button_text' => $block->button_text,
-            'button_url' => $block->button_url,
-            'secondary_button_text' => $block->secondary_button_text,
-            'secondary_button_url' => $block->secondary_button_url,
-            'background_color' => $block->background_color,
-            'text_color' => $block->text_color,
-            'settings' => $block->settings ?: new stdClass(),
-        ]);
+        ->map(function (PageBlock $block) use ($packagePlans, $featuredPackagePlans, $packageOptions) {
+            $settings = $block->settings ?: [];
+
+            if ($block->type === 'pricing' && $packagePlans !== []) {
+                $settings['plans'] = $block->block_key === 'sales-pricing-preview'
+                    ? $featuredPackagePlans
+                    : $packagePlans;
+            }
+
+            if ($block->type === 'contact_form' && data_get($settings, 'form_type') === 'demo_request' && $packageOptions !== []) {
+                $settings['packages'] = $packageOptions;
+                $settings['requirements'] = collect($packageOptions)->pluck('name')->values()->all();
+            }
+
+            return [
+                'title' => $block->title,
+                'subtitle' => $block->subtitle,
+                'block_key' => $block->block_key,
+                'type' => $block->type,
+                'content' => $block->publicContent(),
+                'image' => $block->image ? asset($block->image) : null,
+                'background_image' => $block->background_image ? asset($block->background_image) : null,
+                'button_text' => $block->button_text,
+                'button_url' => $block->button_url,
+                'secondary_button_text' => $block->secondary_button_text,
+                'secondary_button_url' => $block->secondary_button_url,
+                'background_color' => $block->background_color,
+                'text_color' => $block->text_color,
+                'settings' => $settings ?: new stdClass(),
+            ];
+        });
 
     return response()->json(['blocks' => $blocks]);
 })->where('slug', '[A-Za-z0-9-]+')->name('frontend.pages.blocks.index');
 
-Route::get('/dashboard', function () {
-    return view('admin.dashboard');
-})->middleware(['auth', 'permission:dashboard.view'])->name('dashboard');
+Route::get('/dashboard', DashboardController::class)
+    ->middleware(['auth', 'permission:dashboard.view'])
+    ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -305,7 +403,281 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::redirect('/', '/admin/dashboard')->name('index');
-        Route::view('/dashboard', 'admin.dashboard')->middleware('permission:dashboard.view')->name('dashboard');
+        Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.view')->name('dashboard');
+
+        Route::prefix('system-health')->name('system-health.')->group(function () {
+            Route::get('/', [SystemHealthController::class, 'dashboard'])
+                ->middleware('permission:system_health.view')
+                ->name('dashboard');
+            Route::post('/run', [SystemHealthController::class, 'run'])
+                ->middleware('permission:system_health.run')
+                ->name('run');
+            Route::get('/report', [SystemHealthController::class, 'report'])
+                ->middleware('permission:system_health.view')
+                ->name('report');
+            Route::post('/cache-clear', [SystemHealthController::class, 'clearCache'])
+                ->middleware('permission:system_health.fix')
+                ->name('cache.clear');
+            Route::post('/storage-link', [SystemHealthController::class, 'storageLink'])
+                ->middleware('permission:system_health.fix')
+                ->name('storage.link');
+        });
+
+        Route::prefix('maintenance-tools')->name('maintenance-tools.')->group(function () {
+            Route::get('/', [MaintenanceToolController::class, 'index'])
+                ->middleware('permission:maintenance_tools.view')
+                ->name('index');
+            Route::post('/clear-cache', [MaintenanceToolController::class, 'clearCache'])
+                ->middleware('permission:maintenance_tools.run')
+                ->name('clear-cache');
+            Route::post('/clear-config', [MaintenanceToolController::class, 'clearConfig'])
+                ->middleware('permission:maintenance_tools.run')
+                ->name('clear-config');
+            Route::post('/clear-route', [MaintenanceToolController::class, 'clearRoute'])
+                ->middleware('permission:maintenance_tools.run')
+                ->name('clear-route');
+            Route::post('/clear-view', [MaintenanceToolController::class, 'clearView'])
+                ->middleware('permission:maintenance_tools.run')
+                ->name('clear-view');
+            Route::post('/optimize-clear', [MaintenanceToolController::class, 'optimizeClear'])
+                ->middleware('permission:maintenance_tools.run')
+                ->name('optimize-clear');
+            Route::post('/clear-compiled', [MaintenanceToolController::class, 'clearCompiled'])
+                ->middleware('permission:maintenance_tools.run')
+                ->name('clear-compiled');
+            Route::post('/check-storage', [MaintenanceToolController::class, 'checkStorage'])
+                ->middleware('permission:maintenance_tools.run')
+                ->name('check-storage');
+            Route::post('/storage-link', [MaintenanceToolController::class, 'createStorageLink'])
+                ->middleware('permission:maintenance_tools.run')
+                ->name('storage-link');
+            Route::post('/config-cache', [MaintenanceToolController::class, 'rebuildConfigCache'])
+                ->middleware('permission:maintenance_tools.run')
+                ->name('config-cache');
+            Route::post('/route-cache', [MaintenanceToolController::class, 'rebuildRouteCache'])
+                ->middleware('permission:maintenance_tools.run')
+                ->name('route-cache');
+            Route::post('/view-cache', [MaintenanceToolController::class, 'rebuildViewCache'])
+                ->middleware('permission:maintenance_tools.run')
+                ->name('view-cache');
+            Route::get('/logs', [MaintenanceToolController::class, 'logs'])
+                ->middleware('permission:maintenance_tools.logs')
+                ->name('logs');
+        });
+
+        Route::get('/subscriptions', SubscriptionDashboardController::class)
+            ->middleware('permission:subscriptions.dashboard')
+            ->name('subscriptions.dashboard');
+        Route::patch('/subscription-plans/{subscriptionPlan}/toggle-status', [SubscriptionPlanController::class, 'toggleStatus'])
+            ->middleware('permission:subscription_plans.edit')
+            ->name('subscription-plans.toggle-status');
+        Route::resource('/subscription-plans', SubscriptionPlanController::class)
+            ->parameters(['subscription-plans' => 'subscriptionPlan'])
+            ->middlewareFor(['index', 'show'], 'permission:subscription_plans.view')
+            ->middlewareFor(['create', 'store'], 'permission:subscription_plans.create')
+            ->middlewareFor(['edit', 'update'], 'permission:subscription_plans.edit')
+            ->middlewareFor('destroy', 'permission:subscription_plans.delete');
+        Route::post('/tenant-subscriptions/{tenantSubscription}/renew', [TenantSubscriptionController::class, 'renew'])
+            ->middleware('permission:tenant_subscriptions.renew')
+            ->name('tenant-subscriptions.renew');
+        Route::resource('/tenant-subscriptions', TenantSubscriptionController::class)
+            ->parameters(['tenant-subscriptions' => 'tenantSubscription'])
+            ->middlewareFor(['index', 'show'], 'permission:tenant_subscriptions.view')
+            ->middlewareFor(['create', 'store'], 'permission:tenant_subscriptions.create')
+            ->middlewareFor(['edit', 'update'], 'permission:tenant_subscriptions.edit')
+            ->middlewareFor('destroy', 'permission:tenant_subscriptions.delete');
+        Route::resource('/tenant-payments', TenantPaymentController::class)
+            ->parameters(['tenant-payments' => 'tenantPayment'])
+            ->middlewareFor(['index', 'show'], 'permission:tenant_payments.view')
+            ->middlewareFor(['create', 'store'], 'permission:tenant_payments.create')
+            ->middlewareFor(['edit', 'update'], 'permission:tenant_payments.edit')
+            ->middlewareFor('destroy', 'permission:tenant_payments.delete');
+        Route::get('/tenant-invoices/{tenantInvoice}/print', [TenantInvoiceController::class, 'printView'])
+            ->middleware('permission:tenant_invoices.print')
+            ->name('tenant-invoices.print');
+        Route::resource('/tenant-invoices', TenantInvoiceController::class)
+            ->parameters(['tenant-invoices' => 'tenantInvoice'])
+            ->middlewareFor(['index', 'show'], 'permission:tenant_invoices.view')
+            ->middlewareFor(['create', 'store'], 'permission:tenant_invoices.create')
+            ->middlewareFor(['edit', 'update'], 'permission:tenant_invoices.edit')
+            ->middlewareFor('destroy', 'permission:tenant_invoices.delete');
+
+        Route::get('/proposals/{proposal}/print', [ProposalController::class, 'print'])
+            ->middleware('permission:proposals.print')
+            ->name('proposals.print');
+        Route::post('/proposals/{proposal}/duplicate', [ProposalController::class, 'duplicate'])
+            ->middleware('permission:proposals.create')
+            ->name('proposals.duplicate');
+        Route::get('/proposals/{proposal}/follow-up', [FollowUpMessageTemplateController::class, 'useForProposal'])
+            ->middleware(['permission:follow_up_templates.use', 'permission:proposals.view'])
+            ->name('proposals.follow-up');
+        Route::patch('/proposals/{proposal}/mark-sent', [ProposalController::class, 'markSent'])
+            ->middleware('permission:proposals.status')
+            ->name('proposals.mark-sent');
+        Route::patch('/proposals/{proposal}/mark-accepted', [ProposalController::class, 'markAccepted'])
+            ->middleware('permission:proposals.status')
+            ->name('proposals.mark-accepted');
+        Route::patch('/proposals/{proposal}/mark-rejected', [ProposalController::class, 'markRejected'])
+            ->middleware('permission:proposals.status')
+            ->name('proposals.mark-rejected');
+        Route::patch('/proposals/{proposal}/toggle-public', [ProposalController::class, 'togglePublic'])
+            ->middleware('permission:proposals.edit')
+            ->name('proposals.toggle-public');
+        Route::patch('/proposals/{proposal}/regenerate-token', [ProposalController::class, 'regenerateToken'])
+            ->middleware('permission:proposals.edit')
+            ->name('proposals.regenerate-token');
+        Route::resource('/proposals', ProposalController::class)
+            ->middlewareFor(['index', 'show'], 'permission:proposals.view')
+            ->middlewareFor(['create', 'store'], 'permission:proposals.create')
+            ->middlewareFor(['edit', 'update'], 'permission:proposals.edit')
+            ->middlewareFor('destroy', 'permission:proposals.delete');
+        Route::get('/client-requirements/{clientRequirement}/print', [ClientRequirementController::class, 'print'])
+            ->middleware('permission:client_requirements.view')
+            ->name('client-requirements.print');
+        Route::post('/client-requirements/{clientRequirement}/copy-link', [ClientRequirementController::class, 'copyLink'])
+            ->middleware('permission:client_requirements.edit')
+            ->name('client-requirements.copy-link');
+        Route::patch('/client-requirements/{clientRequirement}/toggle-public', [ClientRequirementController::class, 'togglePublic'])
+            ->middleware('permission:client_requirements.edit')
+            ->name('client-requirements.toggle-public');
+        Route::patch('/client-requirements/{clientRequirement}/mark-reviewed', [ClientRequirementController::class, 'markReviewed'])
+            ->middleware('permission:client_requirements.status')
+            ->name('client-requirements.mark-reviewed');
+        Route::patch('/client-requirements/{clientRequirement}/mark-completed', [ClientRequirementController::class, 'markCompleted'])
+            ->middleware('permission:client_requirements.status')
+            ->name('client-requirements.mark-completed');
+        Route::get('/client-requirements/{clientRequirement}/files/{file}/download', [ClientRequirementController::class, 'downloadFile'])
+            ->middleware('permission:client_requirements.files')
+            ->name('client-requirements.files.download');
+        Route::resource('/client-requirements', ClientRequirementController::class)
+            ->parameters(['client-requirements' => 'clientRequirement'])
+            ->middlewareFor(['index', 'show'], 'permission:client_requirements.view')
+            ->middlewareFor(['create', 'store'], 'permission:client_requirements.create')
+            ->middlewareFor(['edit', 'update'], 'permission:client_requirements.edit')
+            ->middlewareFor('destroy', 'permission:client_requirements.delete');
+        Route::get('/client-projects/{clientProject}/print', [ClientProjectController::class, 'print'])
+            ->middleware('permission:client_projects.print')
+            ->name('client-projects.print');
+        Route::patch('/client-projects/{clientProject}/change-stage', [ClientProjectController::class, 'changeStage'])
+            ->middleware('permission:client_projects.status')
+            ->name('client-projects.change-stage');
+        Route::patch('/client-projects/{clientProject}/mark-completed', [ClientProjectController::class, 'markCompleted'])
+            ->middleware('permission:client_projects.status')
+            ->name('client-projects.mark-completed');
+        Route::patch('/client-projects/{clientProject}/cancel', [ClientProjectController::class, 'cancel'])
+            ->middleware('permission:client_projects.status')
+            ->name('client-projects.cancel');
+        Route::post('/client-projects/{clientProject}/tasks', [ClientProjectController::class, 'addTask'])
+            ->middleware('permission:client_projects.tasks')
+            ->name('client-projects.add-task');
+        Route::patch('/client-projects/{clientProject}/tasks/{task}', [ClientProjectController::class, 'updateTask'])
+            ->middleware('permission:client_projects.tasks')
+            ->name('client-projects.update-task');
+        Route::delete('/client-projects/{clientProject}/tasks/{task}', [ClientProjectController::class, 'deleteTask'])
+            ->middleware('permission:client_projects.tasks')
+            ->name('client-projects.delete-task');
+        Route::post('/client-projects/{clientProject}/notes', [ClientProjectController::class, 'addNote'])
+            ->middleware('permission:client_projects.notes')
+            ->name('client-projects.add-note');
+        Route::delete('/client-projects/{clientProject}/notes/{note}', [ClientProjectController::class, 'deleteNote'])
+            ->middleware('permission:client_projects.notes')
+            ->name('client-projects.delete-note');
+        Route::resource('/client-projects', ClientProjectController::class)
+            ->parameters(['client-projects' => 'clientProject'])
+            ->middlewareFor(['index', 'show'], 'permission:client_projects.view')
+            ->middlewareFor(['create', 'store'], 'permission:client_projects.create')
+            ->middlewareFor(['edit', 'update'], 'permission:client_projects.edit')
+            ->middlewareFor('destroy', 'permission:client_projects.delete');
+        Route::post('/qa-checklist-templates/{qaChecklistTemplate}/duplicate', [QaChecklistTemplateController::class, 'duplicate'])
+            ->middleware('permission:qa_templates.create')
+            ->name('qa-checklist-templates.duplicate');
+        Route::patch('/qa-checklist-templates/{qaChecklistTemplate}/toggle-status', [QaChecklistTemplateController::class, 'toggleStatus'])
+            ->middleware('permission:qa_templates.edit')
+            ->name('qa-checklist-templates.toggle-status');
+        Route::resource('/qa-checklist-templates', QaChecklistTemplateController::class)
+            ->parameters(['qa-checklist-templates' => 'qaChecklistTemplate'])
+            ->middlewareFor(['index', 'show'], 'permission:qa_templates.view')
+            ->middlewareFor(['create', 'store'], 'permission:qa_templates.create')
+            ->middlewareFor(['edit', 'update'], 'permission:qa_templates.edit')
+            ->middlewareFor('destroy', 'permission:qa_templates.delete');
+        Route::get('/qa-checklist-runs/{qaChecklistRun}/print', [QaChecklistRunController::class, 'print'])
+            ->middleware('permission:qa_runs.print')
+            ->name('qa-checklist-runs.print');
+        Route::patch('/qa-checklist-runs/{qaChecklistRun}/items/{item}', [QaChecklistRunController::class, 'updateItem'])
+            ->middleware('permission:qa_runs.edit')
+            ->name('qa-checklist-runs.update-item');
+        Route::patch('/qa-checklist-runs/{qaChecklistRun}/mark-passed', [QaChecklistRunController::class, 'markPassed'])
+            ->middleware('permission:qa_runs.status')
+            ->name('qa-checklist-runs.mark-passed');
+        Route::patch('/qa-checklist-runs/{qaChecklistRun}/mark-needs-fix', [QaChecklistRunController::class, 'markNeedsFix'])
+            ->middleware('permission:qa_runs.status')
+            ->name('qa-checklist-runs.mark-needs-fix');
+        Route::patch('/qa-checklist-runs/{qaChecklistRun}/approve', [QaChecklistRunController::class, 'approve'])
+            ->middleware('permission:qa_runs.approve')
+            ->name('qa-checklist-runs.approve');
+        Route::resource('/qa-checklist-runs', QaChecklistRunController::class)
+            ->parameters(['qa-checklist-runs' => 'qaChecklistRun'])
+            ->middlewareFor(['index', 'show'], 'permission:qa_runs.view')
+            ->middlewareFor(['create', 'store'], 'permission:qa_runs.create')
+            ->middlewareFor(['edit', 'update'], 'permission:qa_runs.edit')
+            ->middlewareFor('destroy', 'permission:qa_runs.delete');
+        Route::post('/portfolios/sort', [PortfolioController::class, 'sort'])
+            ->middleware('permission:portfolios.edit')
+            ->name('portfolios.sort');
+        Route::post('/portfolios/{portfolio}/duplicate', [PortfolioController::class, 'duplicate'])
+            ->middleware('permission:portfolios.create')
+            ->name('portfolios.duplicate');
+        Route::patch('/portfolios/{portfolio}/toggle-status', [PortfolioController::class, 'toggleStatus'])
+            ->middleware('permission:portfolios.status')
+            ->name('portfolios.toggle-status');
+        Route::patch('/portfolios/{portfolio}/toggle-featured', [PortfolioController::class, 'toggleFeatured'])
+            ->middleware('permission:portfolios.status')
+            ->name('portfolios.toggle-featured');
+        Route::resource('/portfolios', PortfolioController::class)
+            ->middlewareFor(['index', 'show'], 'permission:portfolios.view')
+            ->middlewareFor(['create', 'store'], 'permission:portfolios.create')
+            ->middlewareFor(['edit', 'update'], 'permission:portfolios.edit')
+            ->middlewareFor('destroy', 'permission:portfolios.delete');
+        Route::resource('/portfolio-categories', PortfolioCategoryController::class)
+            ->parameters(['portfolio-categories' => 'portfolioCategory'])
+            ->except('show')
+            ->middlewareFor('index', 'permission:portfolio_categories.view')
+            ->middlewareFor(['create', 'store'], 'permission:portfolio_categories.create')
+            ->middlewareFor(['edit', 'update'], 'permission:portfolio_categories.edit')
+            ->middlewareFor('destroy', 'permission:portfolio_categories.delete');
+        Route::post('/service-packages/sort', [ServicePackageController::class, 'sort'])
+            ->middleware('permission:service_packages.edit')
+            ->name('service-packages.sort');
+        Route::post('/service-packages/{servicePackage}/duplicate', [ServicePackageController::class, 'duplicate'])
+            ->middleware('permission:service_packages.create')
+            ->name('service-packages.duplicate');
+        Route::patch('/service-packages/{servicePackage}/toggle-status', [ServicePackageController::class, 'toggleStatus'])
+            ->middleware('permission:service_packages.status')
+            ->name('service-packages.toggle-status');
+        Route::resource('/service-packages', ServicePackageController::class)
+            ->parameters(['service-packages' => 'servicePackage'])
+            ->middlewareFor(['index', 'show'], 'permission:service_packages.view')
+            ->middlewareFor(['create', 'store'], 'permission:service_packages.create')
+            ->middlewareFor(['edit', 'update'], 'permission:service_packages.edit')
+            ->middlewareFor('destroy', 'permission:service_packages.delete');
+        Route::post('/follow-up-templates/render', [FollowUpMessageTemplateController::class, 'render'])
+            ->middleware('permission:follow_up_templates.use')
+            ->name('follow-up-templates.render');
+        Route::get('/follow-up-templates/{followUpTemplate}/preview', [FollowUpMessageTemplateController::class, 'preview'])
+            ->middleware('permission:follow_up_templates.preview')
+            ->name('follow-up-templates.preview');
+        Route::post('/follow-up-templates/{followUpTemplate}/duplicate', [FollowUpMessageTemplateController::class, 'duplicate'])
+            ->middleware('permission:follow_up_templates.create')
+            ->name('follow-up-templates.duplicate');
+        Route::patch('/follow-up-templates/{followUpTemplate}/toggle-status', [FollowUpMessageTemplateController::class, 'toggleStatus'])
+            ->middleware('permission:follow_up_templates.edit')
+            ->name('follow-up-templates.toggle-status');
+        Route::resource('/follow-up-templates', FollowUpMessageTemplateController::class)
+            ->parameters(['follow-up-templates' => 'followUpTemplate'])
+            ->middlewareFor(['index', 'show'], 'permission:follow_up_templates.view')
+            ->middlewareFor(['create', 'store'], 'permission:follow_up_templates.create')
+            ->middlewareFor(['edit', 'update'], 'permission:follow_up_templates.edit')
+            ->middlewareFor('destroy', 'permission:follow_up_templates.delete');
 
         Route::get('/tenants', [TenantController::class, 'index'])
             ->middleware('permission:tenants.view')
@@ -337,6 +709,44 @@ Route::middleware('auth')->group(function () {
         Route::put('/tenants/{tenant}/settings', [TenantSettingController::class, 'update'])
             ->middleware('permission:tenants.settings')
             ->name('tenants.settings.update');
+
+        Route::get('/demo-setup', [DemoSetupController::class, 'index'])
+            ->middleware('permission:demo_setup.view')
+            ->name('demo-setup.index');
+        Route::get('/demo-setup/create', [DemoSetupController::class, 'create'])
+            ->middleware('permission:demo_setup.view')
+            ->name('demo-setup.create');
+        Route::post('/demo-setup', [DemoSetupController::class, 'store'])
+            ->middleware('permission:demo_setup.run')
+            ->name('demo-setup.store');
+        Route::get('/demo-setup/logs', [DemoSetupController::class, 'logs'])
+            ->middleware('permission:demo_setup.logs')
+            ->name('demo-setup.logs');
+        Route::get('/demo-setup/logs/{demoSetupLog}', [DemoSetupController::class, 'showLog'])
+            ->middleware('permission:demo_setup.logs')
+            ->name('demo-setup.logs.show');
+
+        Route::resource('/tenant-templates', TenantTemplateController::class)
+            ->parameters(['tenant-templates' => 'tenantTemplate'])
+            ->middlewareFor(['index', 'show'], 'permission:tenant_templates.view')
+            ->middlewareFor(['create', 'store'], 'permission:tenant_templates.create')
+            ->middlewareFor(['edit', 'update'], 'permission:tenant_templates.edit')
+            ->middlewareFor('destroy', 'permission:tenant_templates.delete');
+        Route::get('/tenant-cloner', [TenantClonerController::class, 'create'])
+            ->middleware('permission:tenant_cloner.view')
+            ->name('tenant-cloner.create');
+        Route::post('/tenant-cloner/preview', [TenantClonerController::class, 'preview'])
+            ->middleware('permission:tenant_cloner.view,tenant_cloner.clone')
+            ->name('tenant-cloner.preview');
+        Route::post('/tenant-cloner/clone', [TenantClonerController::class, 'clone'])
+            ->middleware('permission:tenant_cloner.clone')
+            ->name('tenant-cloner.clone');
+        Route::get('/tenant-cloner/logs', [TenantClonerController::class, 'logs'])
+            ->middleware('permission:tenant_clone_logs.view')
+            ->name('tenant-cloner.logs');
+        Route::get('/tenant-cloner/logs/{tenantCloneLog}', [TenantClonerController::class, 'showLog'])
+            ->middleware('permission:tenant_clone_logs.view')
+            ->name('tenant-cloner.logs.show');
 
         Route::prefix('api/notifications')->name('api.notifications.')->group(function () {
             Route::get('/', [AdminNotificationApiController::class, 'index'])
@@ -442,6 +852,9 @@ Route::middleware('auth')->group(function () {
             ->middlewareFor('destroy', 'permission:media_library.delete');
         Route::patch('/leads/{lead}/status', [LeadController::class, 'updateStatus'])
             ->middleware('permission:leads.edit')->name('leads.status.update');
+        Route::get('/leads/{lead}/follow-up', [FollowUpMessageTemplateController::class, 'useForLead'])
+            ->middleware(['permission:follow_up_templates.use', 'permission:leads.view'])
+            ->name('leads.follow-up');
         Route::post('/leads/{lead}/notes', [LeadNoteController::class, 'store'])
             ->middleware('permission:leads.edit')->name('leads.notes.store');
         Route::delete('/leads/{lead}/notes/{leadNote}', [LeadNoteController::class, 'destroy'])
@@ -459,10 +872,48 @@ Route::middleware('auth')->group(function () {
             ->middlewareFor(['index', 'show'], 'permission:backups.view')
             ->middlewareFor(['create', 'store'], 'permission:backups.create')
             ->middlewareFor('destroy', 'permission:backups.delete');
+        Route::get('/restore', [RestoreController::class, 'index'])
+            ->middleware('permission:restore.view')
+            ->name('restore.index');
+        Route::get('/restore/create', [RestoreController::class, 'create'])
+            ->middleware('permission:restore.create')
+            ->name('restore.create');
+        Route::post('/restore/preview', [RestoreController::class, 'preview'])
+            ->middleware('permission:restore.create')
+            ->name('restore.preview');
+        Route::post('/restore/process', [RestoreController::class, 'process'])
+            ->middleware('permission:restore.process')
+            ->name('restore.process');
+        Route::get('/restore/logs', [RestoreController::class, 'logs'])
+            ->middleware('permission:restore.logs')
+            ->name('restore.logs');
+        Route::get('/restore/logs/{restoreLog}', [RestoreController::class, 'showLog'])
+            ->middleware('permission:restore.logs')
+            ->name('restore.logs.show');
         Route::resource('/activity-logs', ActivityLogController::class)
             ->parameters(['activity-logs' => 'activityLog'])
             ->only(['index', 'show'])
             ->middleware('permission:activity_logs.view');
+        Route::prefix('analytics')->name('analytics.')->group(function () {
+            Route::get('/', [AnalyticsController::class, 'dashboard'])
+                ->middleware('permission:analytics.view')
+                ->name('dashboard');
+            Route::get('/visitors', [AnalyticsController::class, 'visitors'])
+                ->middleware('permission:analytics.visitors')
+                ->name('visitors');
+            Route::get('/page-views', [AnalyticsController::class, 'pageViews'])
+                ->middleware('permission:analytics.page_views')
+                ->name('page-views');
+            Route::get('/top-pages', [AnalyticsController::class, 'topPages'])
+                ->middleware('permission:analytics.view')
+                ->name('top-pages');
+            Route::get('/referrers', [AnalyticsController::class, 'referrers'])
+                ->middleware('permission:analytics.view')
+                ->name('referrers');
+            Route::get('/devices', [AnalyticsController::class, 'devices'])
+                ->middleware('permission:analytics.view')
+                ->name('devices');
+        });
         Route::get('/newsletter-subscribers/export', [NewsletterSubscriberController::class, 'export'])
             ->middleware('permission:newsletter.view')
             ->name('newsletter-subscribers.export');
@@ -678,4 +1129,4 @@ require __DIR__.'/auth.php';
 
 Route::get('/{any?}', function () {
     return view('frontend.app');
-})->where('any', '^(?!admin|login|register|dashboard|logout|password).*$');
+})->where('any', '^(?!admin|install|login|register|dashboard|logout|password).*$');

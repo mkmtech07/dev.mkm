@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Blog;
 use App\Models\BlogCategory;
 use App\Models\Page;
+use App\Models\Portfolio;
+use App\Models\PortfolioCategory;
 use App\Models\SeoPage;
 use App\Models\SeoSetting;
 use App\Models\Service;
@@ -155,7 +157,7 @@ class SeoManager
     {
         $staticKeys = [
             '/' => 'home', '/about' => 'about', '/services' => 'services', '/gallery' => 'gallery',
-            '/blog' => 'blog', '/contact' => 'contact', '/faq' => 'faq',
+            '/blog' => 'blog', '/portfolio' => 'portfolio', '/contact' => 'contact', '/faq' => 'faq',
         ];
 
         if ($path === '/blog' && isset($query['category'])) {
@@ -178,6 +180,30 @@ class SeoManager
                     'meta_description' => $blog->meta_description ?: $blog->excerpt,
                     'canonical_url' => $blog->canonical_url,
                     'image' => $blog->og_image ?: $blog->featured_image,
+                ]];
+            }
+        }
+
+        if (preg_match('#^/portfolio/category/([A-Za-z0-9-]+)$#', $path, $matches)) {
+            $category = PortfolioCategory::query()->active()->where('slug', $matches[1])->first();
+            if ($category) {
+                return ['portfolio_category', $category->id, null, [
+                    'title' => $category->name,
+                    'meta_title' => $category->name.' Portfolio',
+                    'meta_description' => $category->description ?: 'Explore '.$category->name.' case studies and completed client work.',
+                ]];
+            }
+        }
+
+        if (preg_match('#^/portfolio/([A-Za-z0-9-]+)$#', $path, $matches)) {
+            $portfolio = Portfolio::query()->published()->where('slug', $matches[1])->first();
+            if ($portfolio) {
+                return ['portfolio', $portfolio->id, null, [
+                    'title' => $portfolio->title,
+                    'meta_title' => $portfolio->meta_title,
+                    'meta_description' => $portfolio->meta_description ?: $portfolio->short_description,
+                    'canonical_url' => $portfolio->publicUrl(),
+                    'image' => $portfolio->og_image ?: $portfolio->thumbnail,
                 ]];
             }
         }

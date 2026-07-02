@@ -1,4 +1,5 @@
 <script setup>
+import DOMPurify from 'dompurify';
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref } from 'vue';
 import BlogCard from './BlogCard.vue';
 import ServiceCard from './ServiceCard.vue';
@@ -33,6 +34,9 @@ const isInternalButton = computed(() => (
 const sectionId = computed(() => props.section.section_key || undefined);
 const isFeatureSection = computed(() => ['services', 'gallery', 'testimonials', 'blog', 'faq'].includes(props.section.type));
 const moduleData = computed(() => moduleItems.value.slice(0, props.section.type === 'faq' ? 8 : 6));
+const safeContent = computed(() => DOMPurify.sanitize(props.section.content || '', {
+    USE_PROFILES: { html: true },
+}));
 
 const sectionStyle = computed(() => {
     const style = {};
@@ -112,7 +116,7 @@ onBeforeUnmount(() => requestController?.abort());
                     <div class="col-lg-7">
                         <p v-if="section.subtitle" class="text-uppercase fw-semibold text-info mb-2">{{ section.subtitle }}</p>
                         <h1 v-if="section.title" class="display-3 fw-bold mb-3">{{ section.title }}</h1>
-                        <p v-if="section.content" class="lead section-copy mb-4">{{ section.content }}</p>
+                        <div v-if="section.content" class="lead section-copy mb-4" v-html="safeContent"></div>
                         <RouterLink v-if="hasButton && isInternalButton" class="btn btn-primary btn-lg" :to="section.button_url">{{ section.button_text }}</RouterLink>
                         <a v-else-if="hasButton" class="btn btn-primary btn-lg" :href="section.button_url">{{ section.button_text }}</a>
                     </div>
@@ -126,7 +130,7 @@ onBeforeUnmount(() => requestController?.abort());
                 <div class="homepage-cta-content mx-auto">
                     <p v-if="section.subtitle" class="text-uppercase fw-semibold opacity-75 mb-2">{{ section.subtitle }}</p>
                     <h2 v-if="section.title" class="display-5 fw-bold mb-3">{{ section.title }}</h2>
-                    <p v-if="section.content" class="lead section-copy mb-4">{{ section.content }}</p>
+                    <div v-if="section.content" class="lead section-copy mb-4" v-html="safeContent"></div>
                     <RouterLink v-if="hasButton && isInternalButton" class="btn btn-primary btn-lg" :to="section.button_url">{{ section.button_text }}</RouterLink>
                     <a v-else-if="hasButton" class="btn btn-primary btn-lg" :href="section.button_url">{{ section.button_text }}</a>
                 </div>
@@ -140,7 +144,7 @@ onBeforeUnmount(() => requestController?.abort());
                     <div :class="section.image ? 'col-lg-6' : 'col-lg-9 mx-auto text-center'">
                         <p v-if="section.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ section.subtitle }}</p>
                         <h2 v-if="section.title" class="display-5 fw-bold mb-3">{{ section.title }}</h2>
-                        <p v-if="section.content" class="section-copy text-body-secondary fs-5 mb-4">{{ section.content }}</p>
+                        <div v-if="section.content" class="section-copy text-body-secondary fs-5 mb-4" v-html="safeContent"></div>
                         <RouterLink v-if="hasButton && isInternalButton" class="btn btn-primary" :to="section.button_url">{{ section.button_text }}</RouterLink>
                         <a v-else-if="hasButton" class="btn btn-primary" :href="section.button_url">{{ section.button_text }}</a>
                     </div>
@@ -151,7 +155,7 @@ onBeforeUnmount(() => requestController?.abort());
                 <div class="section-heading text-center mx-auto mb-5">
                     <p v-if="section.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ section.subtitle }}</p>
                     <h2 v-if="section.title" class="display-6 fw-bold mb-3">{{ section.title }}</h2>
-                    <p v-if="section.content" class="section-copy text-body-secondary mb-0">{{ section.content }}</p>
+                    <div v-if="section.content" class="section-copy text-body-secondary mb-0" v-html="safeContent"></div>
                 </div>
 
                 <div v-if="isLoading" class="d-flex justify-content-center py-5" role="status" aria-label="Loading section content">

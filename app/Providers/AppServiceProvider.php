@@ -9,6 +9,7 @@ use App\Models\MailLog;
 use App\Models\MailSetting;
 use App\Models\MaintenanceSetting;
 use App\Models\Permission;
+use App\Models\ProposalItem;
 use App\Models\Role;
 use App\Models\ThemeSetting;
 use App\Models\Tenant;
@@ -49,6 +50,10 @@ class AppServiceProvider extends ServiceProvider
                 ->with('adminHeaderNotifications', $notifications->latestUnread($user, 5))
                 ->with('adminTenants', $this->adminTenants())
                 ->with('adminCurrentTenant', $tenants->current());
+        });
+
+        View::composer('layouts.guest', function ($view): void {
+            $view->with('websiteSettings', $this->websiteSettings());
         });
 
         View::composer('frontend.app', function ($view): void {
@@ -148,7 +153,7 @@ class AppServiceProvider extends ServiceProvider
 
     private function shouldLogAdminWrite(Model $model): bool
     {
-        if ($model instanceof ActivityLog || $model instanceof AdminNotification || $model instanceof EmailAutomationSetting || $model instanceof MailLog || $model instanceof MailSetting || $model instanceof Role || $model instanceof Permission || $model instanceof ThemeSetting
+        if ($model instanceof ActivityLog || $model instanceof AdminNotification || $model instanceof EmailAutomationSetting || $model instanceof MailLog || $model instanceof MailSetting || $model instanceof ProposalItem || $model instanceof Role || $model instanceof Permission || $model instanceof ThemeSetting
             || $model instanceof MaintenanceSetting
             || ! Auth::check() || ! app()->bound('request')) {
             return false;

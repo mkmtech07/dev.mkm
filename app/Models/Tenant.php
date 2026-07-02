@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\TenantManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
@@ -60,6 +61,26 @@ class Tenant extends Model
     public function setting(): HasOne
     {
         return $this->hasOne(TenantSetting::class);
+    }
+
+    public function tenantSubscriptions(): HasMany
+    {
+        return $this->hasMany(TenantSubscription::class);
+    }
+
+    public function tenantPayments(): HasMany
+    {
+        return $this->hasMany(TenantPayment::class);
+    }
+
+    public function tenantInvoices(): HasMany
+    {
+        return $this->hasMany(TenantInvoice::class);
+    }
+
+    public function currentSubscription(): HasOne
+    {
+        return $this->hasOne(TenantSubscription::class)->latestOfMany();
     }
 
     public function scopeActive(Builder $query): Builder

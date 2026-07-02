@@ -35,7 +35,7 @@
 
             @php($adminUser = auth()->user())
             <nav class="nav flex-column pb-4">
-                <div class="admin-nav-label">Main</div>
+                <div class="admin-nav-label">Dashboard</div>
 
                 @if($adminUser->hasPermission('dashboard.view'))
                 <a class="nav-link {{ request()->routeIs('admin.dashboard', 'dashboard') ? 'active' : '' }}"
@@ -48,6 +48,36 @@
                 </a>
                 @endif
 
+                <div class="admin-nav-label">System</div>
+
+                @if($adminUser->hasPermission('system_health.view'))
+                <a class="nav-link {{ request()->routeIs('admin.system-health.*') ? 'active' : '' }}"
+                   href="{{ route('admin.system-health.dashboard') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6z"/>
+                        <path d="m8.5 12 2.5 2.5L16 9"/>
+                    </svg>
+                    System Health
+                </a>
+                @endif
+
+                @if($adminUser->hasPermission('maintenance_tools.view'))
+                <a class="nav-link {{ request()->routeIs('admin.maintenance-tools.*') ? 'active' : '' }}"
+                   href="{{ route('admin.maintenance-tools.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 17V7"/>
+                        <path d="M8 17V9"/>
+                        <path d="M12 17V5"/>
+                        <path d="M16 17v-6"/>
+                        <path d="M20 17v-3"/>
+                        <path d="M3 19h18"/>
+                    </svg>
+                    Cache / Performance
+                </a>
+                @endif
+
+                <div class="admin-nav-label">Communication</div>
+
                 @if($adminUser->hasPermission('notifications.view'))
                 <a class="nav-link {{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}"
                    href="{{ route('admin.notifications.index') }}">
@@ -59,6 +89,22 @@
                 </a>
                 @endif
 
+                <div class="admin-nav-label">Tools</div>
+
+                @if($adminUser->hasPermission('analytics.view'))
+                <a class="nav-link {{ request()->routeIs('admin.analytics.*') ? 'active' : '' }}"
+                   href="{{ route('admin.analytics.dashboard') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 19V5"/>
+                        <path d="M4 19h16"/>
+                        <path d="M8 16v-5M12 16V8M16 16v-9"/>
+                    </svg>
+                    Analytics
+                </a>
+                @endif
+
+                <div class="admin-nav-label">Tenants / Clients</div>
+
                 @if($adminUser->hasPermission('tenants.view'))
                 <a class="nav-link {{ request()->routeIs('admin.tenants.*') ? 'active' : '' }}"
                    href="{{ route('admin.tenants.index') }}">
@@ -69,6 +115,103 @@
                     Client Demos
                 </a>
                 @endif
+
+                @if($adminUser->hasAnyPermission(['subscriptions.dashboard','subscription_plans.view','tenant_subscriptions.view','tenant_payments.view','tenant_invoices.view']))
+                <div class="admin-nav-label">Subscriptions</div>
+                @if($adminUser->hasPermission('subscriptions.dashboard'))
+                <a class="nav-link {{ request()->routeIs('admin.subscriptions.dashboard') ? 'active' : '' }}"
+                   href="{{ route('admin.subscriptions.dashboard') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 16v-5M12 16V8M16 16v-9"/>
+                    </svg>
+                    Dashboard
+                </a>
+                @endif
+                @if($adminUser->hasPermission('subscription_plans.view'))
+                <a class="nav-link {{ request()->routeIs('admin.subscription-plans.*') ? 'active' : '' }}"
+                   href="{{ route('admin.subscription-plans.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/>
+                    </svg>
+                    Plans
+                </a>
+                @endif
+                @if($adminUser->hasPermission('tenant_subscriptions.view'))
+                <a class="nav-link {{ request()->routeIs('admin.tenant-subscriptions.*') ? 'active' : '' }}"
+                   href="{{ route('admin.tenant-subscriptions.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h4"/>
+                    </svg>
+                    Client Subscriptions
+                </a>
+                @endif
+                @if($adminUser->hasPermission('tenant_payments.view'))
+                <a class="nav-link {{ request()->routeIs('admin.tenant-payments.*') ? 'active' : '' }}"
+                   href="{{ route('admin.tenant-payments.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 7h16v10H4z"/><path d="M7 11h4"/><path d="M16 13h1"/>
+                    </svg>
+                    Payments
+                </a>
+                @endif
+                @if($adminUser->hasPermission('tenant_invoices.view'))
+                <a class="nav-link {{ request()->routeIs('admin.tenant-invoices.*') ? 'active' : '' }}"
+                   href="{{ route('admin.tenant-invoices.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M7 3h10l2 2v16l-3-2-3 2-3-2-3 2V3z"/><path d="M10 9h6M10 13h6M10 17h4"/>
+                    </svg>
+                    Invoices
+                </a>
+                @endif
+                @endif
+
+                <div class="admin-nav-label">Tenants / Clients</div>
+
+                @if($adminUser->hasPermission('tenant_templates.view'))
+                <a class="nav-link {{ request()->routeIs('admin.tenant-templates.*') ? 'active' : '' }}"
+                   href="{{ route('admin.tenant-templates.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>
+                    </svg>
+                    Tenant Templates
+                </a>
+                @endif
+
+                @if($adminUser->hasPermission('tenant_cloner.view'))
+                <a class="nav-link {{ request()->routeIs('admin.tenant-cloner.create', 'admin.tenant-cloner.preview') ? 'active' : '' }}"
+                   href="{{ route('admin.tenant-cloner.create') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M8 8h8v8H8z"/>
+                        <path d="M4 4h8v8H4zM12 12h8v8h-8z"/>
+                    </svg>
+                    Site Cloner
+                </a>
+                @endif
+
+                @if($adminUser->hasPermission('demo_setup.view'))
+                <a class="nav-link {{ request()->routeIs('admin.demo-setup.*') ? 'active' : '' }}"
+                   href="{{ route('admin.demo-setup.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 4h16v16H4z"/>
+                        <path d="M8 8h8M8 12h5M8 16h8"/>
+                        <path d="m16 11 2 2 3-4"/>
+                    </svg>
+                    Demo Setup
+                </a>
+                @endif
+
+                @if($adminUser->hasPermission('tenant_clone_logs.view'))
+                <a class="nav-link {{ request()->routeIs('admin.tenant-cloner.logs', 'admin.tenant-cloner.logs.*') ? 'active' : '' }}"
+                   href="{{ route('admin.tenant-cloner.logs') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M6 3h9l3 3v15H6z"/>
+                        <path d="M15 3v4h4M9 11h6M9 15h6M9 19h3"/>
+                    </svg>
+                    Clone Logs
+                </a>
+                @endif
+
+                <div class="admin-nav-label">Communication</div>
 
                 @if($adminUser->hasPermission('email_templates.view'))
                 <a class="nav-link {{ request()->routeIs('admin.email-templates.*') ? 'active' : '' }}"
@@ -115,6 +258,8 @@
                     Mail Logs
                 </a>
                 @endif
+
+                <div class="admin-nav-label">Settings</div>
 
                 @if($adminUser->hasPermission('theme_settings.view'))
                 <a class="nav-link {{ request()->routeIs('admin.website.theme-settings.*') ? 'active' : '' }}"
@@ -245,6 +390,29 @@
                 </a>
                 @endif
 
+                @if($adminUser->hasPermission('portfolios.view'))
+                <a class="nav-link {{ request()->routeIs('admin.portfolios.*') ? 'active' : '' }}"
+                   href="{{ route('admin.portfolios.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="2"/>
+                        <path d="M7 8h10M7 12h5"/>
+                        <path d="m14 17 2 2 4-4"/>
+                    </svg>
+                    Portfolio
+                </a>
+                @endif
+
+                @if($adminUser->hasPermission('portfolio_categories.view'))
+                <a class="nav-link {{ request()->routeIs('admin.portfolio-categories.*') ? 'active' : '' }}"
+                   href="{{ route('admin.portfolio-categories.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M3 5h7l2 2h9v12H3z"/>
+                        <path d="M7 11h10M7 15h7"/>
+                    </svg>
+                    Portfolio Categories
+                </a>
+                @endif
+
                 @if($adminUser->hasPermission('testimonials.view'))
                 <a class="nav-link {{ request()->routeIs('admin.testimonials.*') ? 'active' : '' }}"
                    href="{{ route('admin.testimonials.index') }}">
@@ -337,6 +505,8 @@
                 </a>
                 @endif
 
+                <div class="admin-nav-label">Communication</div>
+
                 @if($adminUser->hasPermission('contact_messages.view'))
                 <a class="nav-link {{ request()->routeIs('admin.contact-messages.*') ? 'active' : '' }}"
                    href="{{ route('admin.contact-messages.index') }}">
@@ -358,6 +528,91 @@
                 </a>
                 @endif
 
+                @if($adminUser->hasPermission('proposals.view'))
+                <a class="nav-link {{ request()->routeIs('admin.proposals.*') ? 'active' : '' }}"
+                   href="{{ route('admin.proposals.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M6 3h10l2 2v16H6z"/>
+                        <path d="M14 3v5h5"/>
+                        <path d="M9 11h6M9 15h6M9 19h4"/>
+                    </svg>
+                    Proposals / Quotations
+                </a>
+                @endif
+
+                @if($adminUser->hasPermission('client_requirements.view'))
+                <a class="nav-link {{ request()->routeIs('admin.client-requirements.*') ? 'active' : '' }}"
+                   href="{{ route('admin.client-requirements.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M6 3h10l2 2v16H6z"/>
+                        <path d="M14 3v5h5"/>
+                        <path d="M9 11h6M9 15h6"/>
+                        <path d="m9 19 1.5 1.5L14 17"/>
+                    </svg>
+                    Client Requirements
+                </a>
+                @endif
+
+                @if($adminUser->hasPermission('client_projects.view'))
+                <a class="nav-link {{ request()->routeIs('admin.client-projects.*') ? 'active' : '' }}"
+                   href="{{ route('admin.client-projects.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 5h16v14H4z"/>
+                        <path d="M8 9h8M8 13h5"/>
+                        <path d="m15 17 2 2 4-4"/>
+                    </svg>
+                    Project Delivery
+                </a>
+                @endif
+
+                @if($adminUser->hasPermission('qa_runs.view'))
+                <a class="nav-link {{ request()->routeIs('admin.qa-checklist-runs.*') ? 'active' : '' }}"
+                   href="{{ route('admin.qa-checklist-runs.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 5h16v14H4z"/>
+                        <path d="M8 9h8M8 13h5"/>
+                        <path d="m8 17 1.5 1.5L13 15"/>
+                        <path d="m15 17 1.5 1.5L20 15"/>
+                    </svg>
+                    QA Runs
+                </a>
+                @endif
+
+                @if($adminUser->hasPermission('qa_templates.view'))
+                <a class="nav-link {{ request()->routeIs('admin.qa-checklist-templates.*') ? 'active' : '' }}"
+                   href="{{ route('admin.qa-checklist-templates.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M6 3h10l2 2v16H6z"/>
+                        <path d="M14 3v5h5"/>
+                        <path d="M9 11h6M9 15h6M9 19h3"/>
+                    </svg>
+                    QA Templates
+                </a>
+                @endif
+
+                @if($adminUser->hasPermission('service_packages.view'))
+                <a class="nav-link {{ request()->routeIs('admin.service-packages.*') ? 'active' : '' }}"
+                   href="{{ route('admin.service-packages.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 7 12 3l8 4-8 4z"/>
+                        <path d="M4 12l8 4 8-4"/>
+                        <path d="M4 17l8 4 8-4"/>
+                    </svg>
+                    Packages / Pricing
+                </a>
+                @endif
+
+                @if($adminUser->hasPermission('follow_up_templates.view'))
+                <a class="nav-link {{ request()->routeIs('admin.follow-up-templates.*') ? 'active' : '' }}"
+                   href="{{ route('admin.follow-up-templates.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 5h16v12H7l-3 3z"/>
+                        <path d="M8 9h8M8 13h5"/>
+                    </svg>
+                    Follow-up Templates
+                </a>
+                @endif
+
                 @if($adminUser->hasPermission('newsletter.view'))
                 <a class="nav-link {{ request()->routeIs('admin.newsletter-subscribers.*') ? 'active' : '' }}"
                    href="{{ route('admin.newsletter-subscribers.index') }}">
@@ -368,6 +623,8 @@
                 </a>
                 @endif
 
+                <div class="admin-nav-label">Tools</div>
+
                 @if($adminUser->hasPermission('backups.view'))
                 <a class="nav-link {{ request()->routeIs('admin.backups.*') ? 'active' : '' }}"
                    href="{{ route('admin.backups.index') }}">
@@ -377,6 +634,21 @@
                     Backups
                 </a>
                 @endif
+
+                @if($adminUser->hasPermission('restore.view'))
+                <a class="nav-link {{ request()->routeIs('admin.restore.*') ? 'active' : '' }}"
+                   href="{{ route('admin.restore.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M12 3v12"/>
+                        <path d="m8 11 4 4 4-4"/>
+                        <path d="M5 19h14"/>
+                        <path d="M7 5h10"/>
+                    </svg>
+                    Import / Restore
+                </a>
+                @endif
+
+                <div class="admin-nav-label">System</div>
 
                 @if($adminUser->hasPermission('activity_logs.view'))
                 <a class="nav-link {{ request()->routeIs('admin.activity-logs.*') ? 'active' : '' }}"
@@ -410,6 +682,8 @@
                 @endif
                 @endif
 
+                <div class="admin-nav-label">Content</div>
+
                 @if($adminUser->hasPermission('blog_categories.view'))
                 <a class="nav-link {{ request()->routeIs('admin.blog-categories.*') ? 'active' : '' }}"
                    href="{{ route('admin.blog-categories.index') }}">
@@ -439,20 +713,28 @@
         <div class="admin-main">
             <header class="admin-header">
                 <div class="d-flex align-items-center gap-3">
-                    <button class="btn btn-light d-lg-none" type="button" data-sidebar-toggle aria-label="Toggle sidebar">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M4 6h16M4 12h16M4 18h16"/>
-                        </svg>
+                    <button class="btn btn-light admin-icon-button d-lg-none" type="button" data-sidebar-toggle aria-label="Toggle sidebar">
+                        <i class="bi bi-list"></i>
                     </button>
-                    <h1 class="page-title">@yield('page-title', 'Dashboard')</h1>
+                    <div>
+                        <h1 class="page-title">@yield('page-title', 'Dashboard')</h1>
+                        @hasSection('breadcrumb')
+                            <div class="admin-breadcrumb">@yield('breadcrumb')</div>
+                        @endif
+                    </div>
                 </div>
 
-                <div class="d-flex align-items-center gap-2">
+                <div class="admin-header-actions">
+                <a class="btn btn-light admin-icon-button" href="{{ url('/') }}" target="_blank" rel="noopener" aria-label="Visit website">
+                    <i class="bi bi-box-arrow-up-right"></i>
+                    <span class="d-none d-xl-inline">Visit site</span>
+                </a>
+
                 @if($adminUser->hasPermission('tenants.switch') && $adminTenants->isNotEmpty())
-                <form class="d-none d-md-flex align-items-center gap-2" method="POST" action="{{ route('admin.tenants.switch') }}">
+                <form class="admin-tenant-switcher d-none d-md-flex align-items-center gap-2" method="POST" action="{{ route('admin.tenants.switch') }}">
                     @csrf
                     <label class="small text-secondary mb-0" for="admin_tenant_id">Tenant</label>
-                    <select class="form-select form-select-sm" id="admin_tenant_id" name="tenant_id" onchange="this.form.submit()" style="min-width: 180px;">
+                    <select class="form-select form-select-sm" id="admin_tenant_id" name="tenant_id" onchange="this.form.submit()">
                         @foreach($adminTenants as $tenantOption)
                             <option value="{{ $tenantOption->id }}" @selected($adminCurrentTenant?->id === $tenantOption->id)>
                                 {{ $tenantOption->name }}{{ $tenantOption->is_demo ? ' (Demo)' : '' }}
@@ -467,7 +749,7 @@
                      data-index-url="{{ route('admin.api.notifications.index') }}"
                      data-count-url="{{ route('admin.api.notifications.unread-count') }}"
                      @if($adminUser->hasPermission('notifications.mark_read')) data-mark-all-url="{{ route('admin.api.notifications.mark-all-read') }}" @endif>
-                    <button class="btn btn-light position-relative"
+                    <button class="btn btn-light admin-icon-button position-relative"
                             type="button"
                             data-bs-toggle="dropdown"
                             data-bs-auto-close="outside"
@@ -513,21 +795,26 @@
                 @endif
 
                 <div class="dropdown">
-                    <button class="btn btn-light dropdown-toggle d-flex align-items-center gap-2"
+                    <button class="btn btn-light dropdown-toggle admin-profile-button"
                             type="button"
                             data-bs-toggle="dropdown"
                             aria-expanded="false">
+                        <span class="admin-avatar" aria-hidden="true">{{ str(auth()->user()->name)->substr(0, 1)->upper() }}</span>
                         <span class="d-none d-sm-inline">{{ auth()->user()->name }}</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
                         <li>
-                            <a class="dropdown-item" href="{{ route('profile.edit') }}">Profile</a>
+                            <a class="dropdown-item" href="{{ route('profile.edit') }}">
+                                <i class="bi bi-person me-2"></i>Profile
+                            </a>
                         </li>
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
-                                <button class="dropdown-item text-danger" type="submit">Log out</button>
+                                <button class="dropdown-item text-danger" type="submit">
+                                    <i class="bi bi-box-arrow-right me-2"></i>Log out
+                                </button>
                             </form>
                         </li>
                     </ul>
@@ -551,6 +838,11 @@
 
                 @yield('content')
             </main>
+
+            <footer class="admin-footer">
+                <span>{{ $websiteSettings->site_name ?: 'CMS Website' }} Admin</span>
+                <span class="text-secondary">Laravel CMS control panel</span>
+            </footer>
         </div>
 
         @stack('scripts')

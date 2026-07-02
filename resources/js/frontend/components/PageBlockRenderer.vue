@@ -34,10 +34,46 @@ let newsletterController = null;
 const contactForm = reactive({
     name: '',
     phone: '',
+    whatsapp: '',
     email: '',
+    company_name: '',
     subject: '',
+    business_type: '',
+    requirement: '',
+    budget: '',
+    preferred_demo_type: '',
+    package_id: '',
     message: '',
 });
+
+const defaultBusinessTypes = [
+    'Local shop',
+    'Small business',
+    'School',
+    'Clinic',
+    'Restaurant',
+    'Service provider',
+    'Software / billing user',
+    'Other',
+];
+
+const defaultRequirements = [
+    'Business Website',
+    'Ecommerce Website',
+    'Billing Software',
+    'Custom CMS',
+    'Website Maintenance',
+    'Other',
+];
+
+const defaultDemoTypes = [
+    'Business Website Demo',
+    'Software Company Demo',
+    'Restaurant Demo',
+    'Clinic Demo',
+    'School Demo',
+    'Portfolio Demo',
+];
 
 const moduleEndpoints = {
     services: '/api/services',
@@ -52,8 +88,19 @@ const blockId = computed(() => props.block.block_key || undefined);
 const isInternalUrl = (url) => typeof url === 'string' && /^\/(?!\/)/.test(url);
 const hasPrimaryButton = computed(() => Boolean(props.block.button_text && props.block.button_url));
 const hasSecondaryButton = computed(() => Boolean(props.block.secondary_button_text && props.block.secondary_button_url));
+const isDemoRequestForm = computed(() => props.block.settings?.form_type === 'demo_request');
+const isDemoShowcaseBlock = computed(() => props.block.settings?.card_variant === 'demo_showcase');
 const featureItems = computed(() => Array.isArray(props.block.settings?.items) ? props.block.settings.items : []);
 const pricingPlans = computed(() => Array.isArray(props.block.settings?.plans) ? props.block.settings.plans : []);
+const settingOptions = (key, fallback) => {
+    const value = props.block.settings?.[key];
+
+    return Array.isArray(value) && value.length ? value : fallback;
+};
+const businessTypeOptions = computed(() => settingOptions('business_types', defaultBusinessTypes));
+const requirementOptions = computed(() => settingOptions('requirements', defaultRequirements));
+const demoTypeOptions = computed(() => settingOptions('demo_types', defaultDemoTypes));
+const packageOptions = computed(() => Array.isArray(props.block.settings?.packages) ? props.block.settings.packages : []);
 const moduleData = computed(() => moduleItems.value.slice(0, props.block.type === 'faq' ? 8 : 6));
 const safeHtml = computed(() => DOMPurify.sanitize(props.block.content || '', {
     USE_PROFILES: { html: true },
@@ -88,15 +135,65 @@ const sectionClasses = computed(() => ({
     'bg-white': !props.block.background_color && !props.block.background_image && !['hero', 'cta', 'features', 'pricing', 'contact_form', 'newsletter'].includes(props.block.type),
     'bg-dark text-white': !props.block.background_color && !props.block.background_image && props.block.type === 'cta',
 }));
-const hasContactDetails = computed(() => Boolean(siteSettings.phone || siteSettings.email || siteSettings.address));
+const normalizedWhatsapp = computed(() => String(siteSettings.whatsapp || '').replace(/[^0-9]/g, ''));
+const whatsappUrl = computed(() => normalizedWhatsapp.value ? `https://wa.me/${normalizedWhatsapp.value}` : '');
+const phoneUrl = computed(() => siteSettings.phone ? `tel:${String(siteSettings.phone).replace(/\s+/g, '')}` : '');
+const whatsappCtaUrl = computed(() => whatsappUrl.value || '/contact');
+const whatsappCtaText = computed(() => whatsappUrl.value ? 'WhatsApp Me' : 'Contact Us');
+const hasContactDetails = computed(() => Boolean(siteSettings.phone || siteSettings.email || siteSettings.address || whatsappUrl.value));
 
 const fieldError = (field) => contactErrors.value[field]?.[0] ?? '';
 const resetContactForm = () => {
     contactForm.name = '';
     contactForm.phone = '';
+    contactForm.whatsapp = '';
     contactForm.email = '';
+    contactForm.company_name = '';
     contactForm.subject = '';
+    contactForm.business_type = '';
+    contactForm.requirement = '';
+    contactForm.budget = '';
+    contactForm.preferred_demo_type = '';
+    contactForm.package_id = '';
     contactForm.message = '';
+};
+
+const regularContactPayload = () => ({
+    name: contactForm.name,
+    phone: contactForm.phone,
+    email: contactForm.email,
+    subject: contactForm.subject,
+    message: contactForm.message,
+});
+
+const demoLeadPayload = () => {
+    const selectedPackage = packageOptions.value.find((item) => String(item.id) === String(contactForm.package_id));
+    const requirement = selectedPackage?.name || contactForm.requirement;
+    const details = [
+        ['Business type', contactForm.business_type],
+        ['Package', selectedPackage ? `${selectedPackage.name}${selectedPackage.price_label ? ` (${selectedPackage.price_label})` : ''}` : ''],
+        ['Requirement', requirement],
+        ['Preferred demo type', contactForm.preferred_demo_type],
+        ['Message', contactForm.message],
+    ]
+        .filter(([, value]) => value)
+        .map(([label, value]) => `${label}: ${value}`)
+        .join('\n');
+
+    return {
+        name: contactForm.name,
+        phone: contactForm.phone,
+        whatsapp: contactForm.whatsapp,
+        email: contactForm.email,
+        company_name: contactForm.company_name,
+        package_id: contactForm.package_id || null,
+        subject: `Free demo request${requirement ? ` - ${requirement}` : ''}`,
+        message: details,
+        budget: contactForm.budget,
+        preferred_contact_method: contactForm.whatsapp ? 'whatsapp' : 'phone',
+        source: 'demo_request',
+        website: '',
+    };
 };
 
 const loadModuleData = async () => {
@@ -144,7 +241,7 @@ const submitContact = async () => {
 
     try {
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
-        const response = await fetch('/contact-messages', {
+        const response = await fetch(isDemoRequestForm.value ? '/api/leads' : '/contact-messages', {
             method: 'POST',
             headers: {
                 Accept: 'application/json',
@@ -152,7 +249,7 @@ const submitContact = async () => {
                 'X-CSRF-TOKEN': csrfToken,
                 'X-Requested-With': 'XMLHttpRequest',
             },
-            body: JSON.stringify(contactForm),
+            body: JSON.stringify(isDemoRequestForm.value ? demoLeadPayload() : regularContactPayload()),
             signal: contactController.signal,
         });
         const payload = await response.json().catch(() => ({}));
@@ -244,7 +341,7 @@ onBeforeUnmount(() => {
                     <div class="col-lg-7">
                         <p v-if="block.subtitle" class="text-uppercase fw-semibold text-info mb-2">{{ block.subtitle }}</p>
                         <h1 v-if="block.title" class="display-3 fw-bold mb-3">{{ block.title }}</h1>
-                        <p v-if="block.content" class="lead block-copy mb-4">{{ block.content }}</p>
+                        <div v-if="block.content" class="lead block-copy mb-4" v-html="safeHtml"></div>
                         <div v-if="hasPrimaryButton || hasSecondaryButton" class="d-flex flex-wrap gap-2">
                             <RouterLink v-if="hasPrimaryButton && isInternalUrl(block.button_url)" class="btn btn-primary btn-lg" :to="block.button_url">{{ block.button_text }}</RouterLink>
                             <a v-else-if="hasPrimaryButton" class="btn btn-primary btn-lg" :href="block.button_url">{{ block.button_text }}</a>
@@ -262,12 +359,18 @@ onBeforeUnmount(() => {
                 <div class="page-block-cta-content mx-auto">
                     <p v-if="block.subtitle" class="text-uppercase fw-semibold opacity-75 mb-2">{{ block.subtitle }}</p>
                     <h2 v-if="block.title" class="display-5 fw-bold mb-3">{{ block.title }}</h2>
-                    <p v-if="block.content" class="lead block-copy mb-4">{{ block.content }}</p>
+                    <div v-if="block.content" class="lead block-copy mb-4" v-html="safeHtml"></div>
                     <div v-if="hasPrimaryButton || hasSecondaryButton" class="d-flex flex-wrap justify-content-center gap-2">
                         <RouterLink v-if="hasPrimaryButton && isInternalUrl(block.button_url)" class="btn btn-primary btn-lg" :to="block.button_url">{{ block.button_text }}</RouterLink>
                         <a v-else-if="hasPrimaryButton" class="btn btn-primary btn-lg" :href="block.button_url">{{ block.button_text }}</a>
                         <RouterLink v-if="hasSecondaryButton && isInternalUrl(block.secondary_button_url)" class="btn btn-outline-light btn-lg" :to="block.secondary_button_url">{{ block.secondary_button_text }}</RouterLink>
                         <a v-else-if="hasSecondaryButton" class="btn btn-outline-light btn-lg" :href="block.secondary_button_url">{{ block.secondary_button_text }}</a>
+                    </div>
+                    <div v-if="block.settings?.show_contact_ctas" class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+                        <RouterLink v-if="isInternalUrl(whatsappCtaUrl)" class="btn btn-light btn-lg" :to="whatsappCtaUrl">{{ whatsappCtaText }}</RouterLink>
+                        <a v-else class="btn btn-success btn-lg" :href="whatsappCtaUrl" target="_blank" rel="noopener noreferrer">{{ whatsappCtaText }}</a>
+                        <a v-if="phoneUrl" class="btn btn-outline-light btn-lg" :href="phoneUrl">Call Now</a>
+                        <RouterLink class="btn btn-primary btn-lg" to="/book-demo">Book Free Demo</RouterLink>
                     </div>
                 </div>
             </template>
@@ -276,7 +379,7 @@ onBeforeUnmount(() => {
                 <div class="section-heading text-center mx-auto">
                     <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                     <h2 v-if="block.title" class="display-6 fw-bold mb-3">{{ block.title }}</h2>
-                    <p v-if="block.content" class="block-copy text-body-secondary fs-5 mb-0">{{ block.content }}</p>
+                    <div v-if="block.content" class="block-copy text-body-secondary fs-5 mb-0" v-html="safeHtml"></div>
                 </div>
             </template>
 
@@ -286,7 +389,7 @@ onBeforeUnmount(() => {
                     <figcaption v-if="block.title || block.subtitle || block.content" class="mt-4">
                         <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                         <h2 v-if="block.title" class="h3 fw-bold mb-2">{{ block.title }}</h2>
-                        <p v-if="block.content" class="block-copy text-body-secondary mb-0">{{ block.content }}</p>
+                        <div v-if="block.content" class="block-copy text-body-secondary mb-0" v-html="safeHtml"></div>
                     </figcaption>
                 </figure>
             </template>
@@ -299,7 +402,7 @@ onBeforeUnmount(() => {
                     <div :class="block.image ? 'col-lg-6' : 'col-lg-9 mx-auto text-center'">
                         <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                         <h2 v-if="block.title" class="display-6 fw-bold mb-3">{{ block.title }}</h2>
-                        <p v-if="block.content" class="block-copy text-body-secondary fs-5 mb-4">{{ block.content }}</p>
+                        <div v-if="block.content" class="block-copy text-body-secondary fs-5 mb-4" v-html="safeHtml"></div>
                         <RouterLink v-if="hasPrimaryButton && isInternalUrl(block.button_url)" class="btn btn-primary" :to="block.button_url">{{ block.button_text }}</RouterLink>
                         <a v-else-if="hasPrimaryButton" class="btn btn-primary" :href="block.button_url">{{ block.button_text }}</a>
                     </div>
@@ -310,7 +413,7 @@ onBeforeUnmount(() => {
                 <div class="section-heading text-center mx-auto mb-5">
                     <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                     <h2 v-if="block.title" class="display-6 fw-bold mb-3">{{ block.title }}</h2>
-                    <p v-if="block.content" class="block-copy text-body-secondary mb-0">{{ block.content }}</p>
+                    <div v-if="block.content" class="block-copy text-body-secondary mb-0" v-html="safeHtml"></div>
                 </div>
 
                 <div v-if="moduleLoading" class="d-flex justify-content-center py-5" role="status" aria-label="Loading block content">
@@ -378,14 +481,48 @@ onBeforeUnmount(() => {
                 <div class="section-heading text-center mx-auto mb-5">
                     <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                     <h2 v-if="block.title" class="display-6 fw-bold mb-3">{{ block.title }}</h2>
-                    <p v-if="block.content" class="block-copy text-body-secondary mb-0">{{ block.content }}</p>
+                    <div v-if="block.content" class="block-copy text-body-secondary mb-0" v-html="safeHtml"></div>
                 </div>
-                <div v-if="featureItems.length" class="row g-4">
+                <div v-if="featureItems.length && isDemoShowcaseBlock" class="row g-4 demo-card-grid">
+                    <div v-for="(feature, index) in featureItems" :key="feature.slug || feature.title || index" class="col-md-6 col-xl-4">
+                        <article class="demo-card h-100" :style="{ '--demo-accent': feature.accent || 'var(--site-primary-color)' }">
+                            <div class="demo-card-body">
+                                <div class="demo-card-top">
+                                    <span class="demo-icon" aria-hidden="true">
+                                        <i :class="feature.icon || 'bi bi-window-sidebar'"></i>
+                                    </span>
+                                    <span v-if="feature.badge" class="demo-badge">{{ feature.badge }}</span>
+                                </div>
+                                <h3 class="h4 fw-bold mb-2">{{ feature.title }}</h3>
+                                <p class="demo-description mb-3">{{ feature.description }}</p>
+                                <ul v-if="Array.isArray(feature.highlights) && feature.highlights.length" class="demo-highlights list-unstyled mb-4">
+                                    <li v-for="highlight in feature.highlights.slice(0, 3)" :key="highlight">
+                                        <i class="bi bi-check2" aria-hidden="true"></i>{{ highlight }}
+                                    </li>
+                                </ul>
+                                <div v-if="feature.button_url || feature.secondary_button_url" class="d-flex flex-wrap gap-2 mt-auto">
+                                    <RouterLink v-if="feature.button_text && isInternalUrl(feature.button_url)" class="btn btn-sm btn-primary" :to="feature.button_url">{{ feature.button_text }}</RouterLink>
+                                    <a v-else-if="feature.button_text && feature.button_url" class="btn btn-sm btn-primary" :href="feature.button_url" target="_blank" rel="noopener noreferrer">{{ feature.button_text }}</a>
+                                    <RouterLink v-if="feature.secondary_button_text && isInternalUrl(feature.secondary_button_url)" class="btn btn-sm btn-outline-primary" :to="feature.secondary_button_url">{{ feature.secondary_button_text }}</RouterLink>
+                                    <a v-else-if="feature.secondary_button_text && feature.secondary_button_url" class="btn btn-sm btn-outline-primary" :href="feature.secondary_button_url">{{ feature.secondary_button_text }}</a>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+                <div v-else-if="featureItems.length" class="row g-4">
                     <div v-for="(feature, index) in featureItems" :key="feature.title || index" class="col-md-6 col-lg-4">
                         <article class="feature-card h-100 bg-white border shadow-sm">
+                            <img v-if="feature.image" class="feature-image mb-3" :src="feature.image" :alt="feature.title || 'Feature preview'" loading="lazy">
                             <i v-if="feature.icon" :class="[feature.icon, 'feature-icon text-primary']" aria-hidden="true"></i>
                             <h3 class="h5 fw-bold mb-2">{{ feature.title }}</h3>
                             <p class="text-body-secondary mb-0">{{ feature.description }}</p>
+                            <div v-if="feature.button_url || feature.secondary_button_url" class="d-flex flex-wrap gap-2 mt-4">
+                                <RouterLink v-if="feature.button_text && isInternalUrl(feature.button_url)" class="btn btn-sm btn-primary" :to="feature.button_url">{{ feature.button_text }}</RouterLink>
+                                <a v-else-if="feature.button_text && feature.button_url" class="btn btn-sm btn-primary" :href="feature.button_url" target="_blank" rel="noopener noreferrer">{{ feature.button_text }}</a>
+                                <RouterLink v-if="feature.secondary_button_text && isInternalUrl(feature.secondary_button_url)" class="btn btn-sm btn-outline-primary" :to="feature.secondary_button_url">{{ feature.secondary_button_text }}</RouterLink>
+                                <a v-else-if="feature.secondary_button_text && feature.secondary_button_url" class="btn btn-sm btn-outline-primary" :href="feature.secondary_button_url">{{ feature.secondary_button_text }}</a>
+                            </div>
                         </article>
                     </div>
                 </div>
@@ -395,13 +532,19 @@ onBeforeUnmount(() => {
                 <div class="section-heading text-center mx-auto mb-5">
                     <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                     <h2 v-if="block.title" class="display-6 fw-bold mb-3">{{ block.title }}</h2>
-                    <p v-if="block.content" class="block-copy text-body-secondary mb-0">{{ block.content }}</p>
+                    <div v-if="block.content" class="block-copy text-body-secondary mb-0" v-html="safeHtml"></div>
                 </div>
                 <div v-if="pricingPlans.length" class="row g-4 justify-content-center">
                     <div v-for="(plan, index) in pricingPlans" :key="plan.name || index" class="col-md-6 col-xl-4">
                         <article class="pricing-card h-100 bg-white border shadow-sm">
+                            <span v-if="plan.is_featured" class="badge text-bg-warning mb-3">Featured</span>
                             <h3 class="h4 fw-bold mb-2">{{ plan.name }}</h3>
                             <p v-if="plan.price" class="display-6 fw-bold text-primary mb-3">{{ plan.price }}</p>
+                            <p v-if="plan.description" class="text-body-secondary">{{ plan.description }}</p>
+                            <div v-if="plan.timeline || plan.support_period" class="d-flex flex-wrap gap-2 mb-3">
+                                <span v-if="plan.timeline" class="badge text-bg-light">Timeline: {{ plan.timeline }}</span>
+                                <span v-if="plan.support_period" class="badge text-bg-light">Support: {{ plan.support_period }}</span>
+                            </div>
                             <ul v-if="Array.isArray(plan.features)" class="list-unstyled text-body-secondary mb-4">
                                 <li v-for="feature in plan.features" :key="feature" class="mb-2">
                                     <i class="bi bi-check2 text-primary me-2" aria-hidden="true"></i>{{ feature }}
@@ -419,15 +562,19 @@ onBeforeUnmount(() => {
                     <div class="col-lg-5">
                         <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                         <h2 v-if="block.title" class="display-6 fw-bold mb-3">{{ block.title }}</h2>
-                        <p v-if="block.content" class="block-copy text-body-secondary fs-5">{{ block.content }}</p>
+                        <div v-if="block.content" class="block-copy text-body-secondary fs-5" v-html="safeHtml"></div>
                         <dl v-if="hasContactDetails" class="contact-details mt-4 mb-0">
                             <div v-if="siteSettings.phone" class="mb-3">
                                 <dt class="small text-secondary">Phone</dt>
-                                <dd><a :href="`tel:${siteSettings.phone}`">{{ siteSettings.phone }}</a></dd>
+                                <dd><a :href="phoneUrl">{{ siteSettings.phone }}</a></dd>
                             </div>
                             <div v-if="siteSettings.email" class="mb-3">
                                 <dt class="small text-secondary">Email</dt>
                                 <dd><a :href="`mailto:${siteSettings.email}`">{{ siteSettings.email }}</a></dd>
+                            </div>
+                            <div v-if="whatsappUrl" class="mb-3">
+                                <dt class="small text-secondary">WhatsApp</dt>
+                                <dd><a :href="whatsappUrl" target="_blank" rel="noopener noreferrer">{{ siteSettings.whatsapp }}</a></dd>
                             </div>
                             <div v-if="siteSettings.address">
                                 <dt class="small text-secondary">Address</dt>
@@ -445,30 +592,84 @@ onBeforeUnmount(() => {
                                     <input :id="`block-contact-name-${instanceId}`" v-model.trim="contactForm.name" class="form-control" :class="{ 'is-invalid': fieldError('name') }" type="text" maxlength="255" autocomplete="name" required>
                                     <div class="invalid-feedback">{{ fieldError('name') || 'Please enter your name.' }}</div>
                                 </div>
+                                <div v-if="isDemoRequestForm" class="col-md-6">
+                                    <label class="form-label" :for="`block-contact-company-${instanceId}`">Business name</label>
+                                    <input :id="`block-contact-company-${instanceId}`" v-model.trim="contactForm.company_name" class="form-control" :class="{ 'is-invalid': fieldError('company_name') }" type="text" maxlength="255" autocomplete="organization">
+                                    <div class="invalid-feedback">{{ fieldError('company_name') }}</div>
+                                </div>
                                 <div class="col-md-6">
-                                    <label class="form-label" :for="`block-contact-phone-${instanceId}`">Phone</label>
-                                    <input :id="`block-contact-phone-${instanceId}`" v-model.trim="contactForm.phone" class="form-control" :class="{ 'is-invalid': fieldError('phone') }" type="tel" maxlength="50" autocomplete="tel">
-                                    <div class="invalid-feedback">{{ fieldError('phone') }}</div>
+                                    <label class="form-label" :for="`block-contact-phone-${instanceId}`">
+                                        Phone <span v-if="isDemoRequestForm" class="text-danger">*</span>
+                                    </label>
+                                    <input :id="`block-contact-phone-${instanceId}`" v-model.trim="contactForm.phone" class="form-control" :class="{ 'is-invalid': fieldError('phone') }" type="tel" maxlength="50" autocomplete="tel" :required="isDemoRequestForm">
+                                    <div class="invalid-feedback">{{ fieldError('phone') || (isDemoRequestForm ? 'Please enter your phone number.' : '') }}</div>
+                                </div>
+                                <div v-if="isDemoRequestForm" class="col-md-6">
+                                    <label class="form-label" :for="`block-contact-whatsapp-${instanceId}`">WhatsApp</label>
+                                    <input :id="`block-contact-whatsapp-${instanceId}`" v-model.trim="contactForm.whatsapp" class="form-control" :class="{ 'is-invalid': fieldError('whatsapp') }" type="tel" maxlength="50" autocomplete="tel">
+                                    <div class="invalid-feedback">{{ fieldError('whatsapp') }}</div>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label" :for="`block-contact-email-${instanceId}`">Email</label>
                                     <input :id="`block-contact-email-${instanceId}`" v-model.trim="contactForm.email" class="form-control" :class="{ 'is-invalid': fieldError('email') }" type="email" maxlength="255" autocomplete="email">
                                     <div class="invalid-feedback">{{ fieldError('email') || 'Please enter a valid email address.' }}</div>
                                 </div>
-                                <div class="col-md-6">
+                                <template v-if="isDemoRequestForm">
+                                    <div class="col-md-6">
+                                        <label class="form-label" :for="`block-contact-business-type-${instanceId}`">Business type <span class="text-danger">*</span></label>
+                                        <select :id="`block-contact-business-type-${instanceId}`" v-model="contactForm.business_type" class="form-select" required>
+                                            <option value="">Select business type</option>
+                                            <option v-for="option in businessTypeOptions" :key="option" :value="option">{{ option }}</option>
+                                        </select>
+                                        <div class="invalid-feedback">Please select your business type.</div>
+                                    </div>
+                                    <div v-if="packageOptions.length" class="col-md-6">
+                                        <label class="form-label" :for="`block-contact-package-${instanceId}`">Package / requirement <span class="text-danger">*</span></label>
+                                        <select :id="`block-contact-package-${instanceId}`" v-model="contactForm.package_id" class="form-select" :class="{ 'is-invalid': fieldError('package_id') }" required>
+                                            <option value="">Select package</option>
+                                            <option v-for="option in packageOptions" :key="option.id" :value="option.id">
+                                                {{ option.name }}{{ option.price_label ? ` - ${option.price_label}` : '' }}
+                                            </option>
+                                        </select>
+                                        <div class="invalid-feedback">{{ fieldError('package_id') || 'Please select the package you want to discuss.' }}</div>
+                                    </div>
+                                    <div v-else class="col-md-6">
+                                        <label class="form-label" :for="`block-contact-requirement-${instanceId}`">Requirement <span class="text-danger">*</span></label>
+                                        <select :id="`block-contact-requirement-${instanceId}`" v-model="contactForm.requirement" class="form-select" required>
+                                            <option value="">Select requirement</option>
+                                            <option v-for="option in requirementOptions" :key="option" :value="option">{{ option }}</option>
+                                        </select>
+                                        <div class="invalid-feedback">Please select what you need.</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" :for="`block-contact-budget-${instanceId}`">Budget</label>
+                                        <input :id="`block-contact-budget-${instanceId}`" v-model.trim="contactForm.budget" class="form-control" :class="{ 'is-invalid': fieldError('budget') }" type="text" maxlength="100" placeholder="Example: Rs. 10,000 - Rs. 25,000">
+                                        <div class="invalid-feedback">{{ fieldError('budget') }}</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" :for="`block-contact-demo-type-${instanceId}`">Preferred demo type</label>
+                                        <select :id="`block-contact-demo-type-${instanceId}`" v-model="contactForm.preferred_demo_type" class="form-select">
+                                            <option value="">Any suitable demo</option>
+                                            <option v-for="option in demoTypeOptions" :key="option" :value="option">{{ option }}</option>
+                                        </select>
+                                    </div>
+                                </template>
+                                <div v-else class="col-md-6">
                                     <label class="form-label" :for="`block-contact-subject-${instanceId}`">Subject</label>
                                     <input :id="`block-contact-subject-${instanceId}`" v-model.trim="contactForm.subject" class="form-control" :class="{ 'is-invalid': fieldError('subject') }" type="text" maxlength="255">
                                     <div class="invalid-feedback">{{ fieldError('subject') }}</div>
                                 </div>
                                 <div class="col-12">
-                                    <label class="form-label" :for="`block-contact-message-${instanceId}`">Message <span class="text-danger">*</span></label>
-                                    <textarea :id="`block-contact-message-${instanceId}`" v-model.trim="contactForm.message" class="form-control" :class="{ 'is-invalid': fieldError('message') }" rows="5" maxlength="10000" required></textarea>
+                                    <label class="form-label" :for="`block-contact-message-${instanceId}`">
+                                        Message <span v-if="!isDemoRequestForm" class="text-danger">*</span>
+                                    </label>
+                                    <textarea :id="`block-contact-message-${instanceId}`" v-model.trim="contactForm.message" class="form-control" :class="{ 'is-invalid': fieldError('message') }" rows="5" maxlength="3000" :required="!isDemoRequestForm"></textarea>
                                     <div class="invalid-feedback">{{ fieldError('message') || 'Please enter your message.' }}</div>
                                 </div>
                                 <div class="col-12">
                                     <button class="btn btn-primary" type="submit" :disabled="contactSubmitting">
                                         <span v-if="contactSubmitting" class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                                        {{ contactSubmitting ? 'Sending...' : 'Send message' }}
+                                        {{ contactSubmitting ? 'Sending...' : (block.settings?.submit_text || (isDemoRequestForm ? 'Book Free Demo' : 'Send message')) }}
                                     </button>
                                 </div>
                             </div>
@@ -481,7 +682,7 @@ onBeforeUnmount(() => {
                 <div class="newsletter-block mx-auto text-center">
                     <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                     <h2 v-if="block.title" class="display-6 fw-bold mb-3">{{ block.title }}</h2>
-                    <p v-if="block.content" class="block-copy text-body-secondary fs-5 mb-4">{{ block.content }}</p>
+                    <div v-if="block.content" class="block-copy text-body-secondary fs-5 mb-4" v-html="safeHtml"></div>
                     <form class="newsletter-form mx-auto" @submit.prevent="subscribeNewsletter">
                         <label class="visually-hidden" :for="`block-newsletter-${instanceId}`">Email address</label>
                         <div class="input-group input-group-lg">
@@ -562,10 +763,104 @@ onBeforeUnmount(() => {
     padding: 1.5rem;
 }
 
+.demo-card {
+    --demo-accent: var(--site-primary-color);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #dde5ee;
+    border-radius: 0.5rem;
+    background: #fff;
+    box-shadow: 0 0.75rem 1.75rem rgba(15, 23, 42, 0.08);
+    transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.demo-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 1rem 2rem rgba(15, 23, 42, 0.12);
+}
+
+.demo-card::before {
+    display: block;
+    width: 100%;
+    height: 0.25rem;
+    border-radius: 0.5rem 0.5rem 0 0;
+    background: var(--demo-accent);
+    content: "";
+}
+
+.demo-card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 1.5rem;
+}
+
+.demo-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.demo-icon {
+    display: inline-flex;
+    width: 3.25rem;
+    height: 3.25rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--demo-accent) 12%, white);
+    color: var(--demo-accent);
+    font-size: 1.45rem;
+}
+
+.demo-badge {
+    flex: 0 0 auto;
+    border: 1px solid color-mix(in srgb, var(--demo-accent) 22%, #dde5ee);
+    border-radius: 999px;
+    padding: 0.25rem 0.6rem;
+    background: color-mix(in srgb, var(--demo-accent) 8%, white);
+    color: #334155;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.demo-description {
+    min-height: 4.5rem;
+    color: #475569;
+    line-height: 1.65;
+}
+
+.demo-highlights {
+    color: #475569;
+    font-size: 0.95rem;
+}
+
+.demo-highlights li {
+    display: flex;
+    gap: 0.45rem;
+    align-items: flex-start;
+    margin-bottom: 0.45rem;
+}
+
+.demo-highlights i {
+    color: var(--demo-accent);
+}
+
 .feature-icon {
     display: inline-block;
     font-size: 2rem;
     margin-bottom: 1rem;
+}
+
+.feature-image {
+    display: block;
+    width: 100%;
+    height: 11rem;
+    object-fit: cover;
+    border-radius: 0.5rem;
+    background: #f1f3f5;
 }
 
 .newsletter-form {
