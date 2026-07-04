@@ -102,8 +102,8 @@ onBeforeUnmount(() => requestController?.abort());
 
 <template>
     <div>
-        <section class="blog-hero py-5 text-white">
-            <div class="container py-lg-4 text-center">
+        <section class="blog-hero py-4 text-white">
+            <div class="container py-lg-3 text-center animate-on-scroll fade-up">
                 <p class="text-uppercase fw-semibold opacity-75 mb-2">Insights &amp; Ideas</p>
                 <h1 class="display-4 fw-bold mb-3">The {{ siteSettings.siteName }} Blog</h1>
                 <p class="lead mx-auto mb-0 blog-intro">Practical ideas for simpler operations and smarter business growth.</p>
@@ -112,7 +112,7 @@ onBeforeUnmount(() => requestController?.abort());
 
         <section class="section-padding bg-white">
             <div class="container">
-                <form class="row g-3 justify-content-center mb-5" @submit.prevent="applyFilters">
+                <form class="blog-filter row g-3 justify-content-center mb-5 animate-on-scroll fade-up" @submit.prevent="applyFilters">
                     <div class="col-lg-6">
                         <label class="visually-hidden" for="blog-search">Search articles</label>
                         <input
@@ -145,21 +145,21 @@ onBeforeUnmount(() => requestController?.abort());
 
                 <template v-else>
                     <section v-if="featuredBlogs.length" class="mb-5 pb-lg-4" aria-labelledby="featured-posts-title">
-                        <div class="d-flex align-items-end justify-content-between mb-4">
+                        <div class="d-flex align-items-end justify-content-between mb-4 animate-on-scroll fade-up">
                             <div>
                                 <p class="text-primary text-uppercase fw-semibold mb-1">Editor's picks</p>
                                 <h2 id="featured-posts-title" class="display-6 fw-bold mb-0">Featured posts</h2>
                             </div>
                         </div>
-                        <div class="row g-4">
-                            <div v-for="blog in featuredBlogs" :key="`featured-${blog.id}`" class="col-md-6 col-xl-4">
-                                <BlogCard :blog="blog" />
+                        <div class="row g-4 stagger-parent">
+                            <div v-for="(blog, index) in featuredBlogs" :key="`featured-${blog.id}`" class="col-md-6 col-xl-4 animate-on-scroll fade-up stagger-item">
+                                <BlogCard :blog="blog" :image-loading="index < 3 ? 'eager' : 'lazy'" :image-fetch-priority="index === 0 ? 'high' : 'auto'" />
                             </div>
                         </div>
                     </section>
 
                     <section aria-labelledby="latest-posts-title">
-                        <div class="d-flex align-items-end justify-content-between mb-4">
+                        <div class="d-flex align-items-end justify-content-between mb-4 animate-on-scroll fade-up">
                             <div>
                                 <p class="text-primary text-uppercase fw-semibold mb-1">Fresh thinking</p>
                                 <h2 id="latest-posts-title" class="display-6 fw-bold mb-0">Latest posts</h2>
@@ -167,9 +167,9 @@ onBeforeUnmount(() => requestController?.abort());
                             <span v-if="pagination.total" class="text-secondary">{{ pagination.total }} articles</span>
                         </div>
 
-                        <div v-if="blogs.length" class="row g-4">
-                            <div v-for="blog in blogs" :key="blog.id" class="col-md-6 col-xl-4">
-                                <BlogCard :blog="blog" />
+                        <div v-if="blogs.length" class="row g-4 stagger-parent">
+                            <div v-for="(blog, index) in blogs" :key="blog.id" class="col-md-6 col-xl-4 animate-on-scroll fade-up stagger-item">
+                                <BlogCard :blog="blog" :image-loading="index < 3 ? 'eager' : 'lazy'" :image-fetch-priority="index === 0 ? 'high' : 'auto'" />
                             </div>
                         </div>
 
@@ -213,5 +213,27 @@ onBeforeUnmount(() => requestController?.abort());
 
 .blog-intro {
     max-width: 44rem;
+}
+
+.blog-filter {
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 0.5rem;
+    background: #fff;
+    box-shadow: 0 0.45rem 1rem rgba(15, 23, 42, 0.06);
+    padding: 0.85rem;
+}
+
+.blog-filter .form-control-lg,
+.blog-filter .form-select-lg {
+    min-height: 2.75rem;
+    padding: 0.55rem 0.8rem;
+    font-size: 1rem;
+}
+
+@media (max-width: 575.98px) {
+    .blog-filter .col-auto,
+    .blog-filter .btn {
+        width: 100%;
+    }
 }
 </style>

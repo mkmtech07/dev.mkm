@@ -17,7 +17,11 @@ class MenuItemRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(['status' => $this->boolean('status')]);
+        $this->merge([
+            'status' => $this->boolean('status'),
+            'show_in_header' => $this->boolean('show_in_header'),
+            'show_in_footer' => $this->boolean('show_in_footer'),
+        ]);
     }
 
     /**
@@ -68,6 +72,8 @@ class MenuItemRequest extends FormRequest
             'icon' => ['nullable', 'string', 'max:255'],
             'target' => ['required', Rule::in(MenuItem::TARGETS)],
             'status' => ['required', 'boolean'],
+            'show_in_header' => ['required', 'boolean'],
+            'show_in_footer' => ['required', 'boolean'],
             'sort_order' => ['required', 'integer', 'min:0'],
         ];
     }

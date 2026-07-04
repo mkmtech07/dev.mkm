@@ -117,6 +117,11 @@ class ClientProject extends Model
         return $this->hasMany(QaChecklistRun::class)->latest();
     }
 
+    public function handoverNotes(): HasMany
+    {
+        return $this->hasMany(ClientHandoverNote::class)->latest();
+    }
+
     public function lead(): BelongsTo
     {
         return $this->belongsTo(Lead::class);

@@ -26,6 +26,11 @@
             @if(auth()->user()->hasPermission('portfolios.create') && $project->status === 'completed')
                 <a class="btn btn-outline-success" href="{{ route('admin.portfolios.create', ['client_project_id' => $project->id]) }}">Create Portfolio Case Study</a>
             @endif
+            @if($latestHandoverNote && auth()->user()->hasPermission('client_handover_notes.view'))
+                <a class="btn btn-outline-success" href="{{ route('admin.client-handover-notes.show', $latestHandoverNote) }}">Open Handover Note</a>
+            @elseif(auth()->user()->hasPermission('client_handover_notes.create') && in_array($project->status, ['completed'], true))
+                <a class="btn btn-outline-success" href="{{ route('admin.client-handover-notes.create', ['client_project_id' => $project->id]) }}">Create Handover Note</a>
+            @endif
             @if(auth()->user()->hasPermission('client_projects.print'))
                 <a class="btn btn-outline-primary" href="{{ route('admin.client-projects.print', $project) }}" target="_blank" rel="noopener">Print summary</a>
             @endif
@@ -270,6 +275,7 @@
                         <dt class="small text-secondary fw-normal">Lead</dt><dd class="mb-3">@if($project->lead)<a href="{{ route('admin.leads.show', $project->lead) }}">{{ $project->lead->name }}</a>@else Not attached @endif</dd>
                         <dt class="small text-secondary fw-normal">Proposal</dt><dd class="mb-3">@if($project->proposal)<a href="{{ route('admin.proposals.show', $project->proposal) }}">{{ $project->proposal->proposal_no ?: $project->proposal->title }}</a>@else Not attached @endif</dd>
                         <dt class="small text-secondary fw-normal">Requirement</dt><dd class="mb-3">@if($project->clientRequirement)<a href="{{ route('admin.client-requirements.show', $project->clientRequirement) }}">{{ $project->clientRequirement->requirement_no ?: $project->clientRequirement->client_name }}</a>@else Not attached @endif</dd>
+                        <dt class="small text-secondary fw-normal">Handover Note</dt><dd class="mb-3">@if($latestHandoverNote)<a href="{{ route('admin.client-handover-notes.show', $latestHandoverNote) }}">{{ $latestHandoverNote->handover_no ?: $latestHandoverNote->project_title }}</a>@elseif(auth()->user()->hasPermission('client_handover_notes.create') && $project->status === 'completed')<a href="{{ route('admin.client-handover-notes.create', ['client_project_id' => $project->id]) }}">Create handover note</a>@else Not attached @endif</dd>
                         <dt class="small text-secondary fw-normal">Package</dt><dd class="mb-3">{{ $project->servicePackage?->name ?: 'Not attached' }}</dd>
                         <dt class="small text-secondary fw-normal">Tenant</dt><dd class="mb-3">{{ $project->tenant?->name ?: 'Not attached' }}</dd>
                         <dt class="small text-secondary fw-normal">Created by</dt><dd class="mb-0">{{ $project->creator?->name ?: 'System' }} on {{ $project->created_at?->format('d M Y, h:i A') }}</dd>

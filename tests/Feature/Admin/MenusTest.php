@@ -57,6 +57,8 @@ class MenusTest extends TestCase
                 'target' => '_self',
                 'sort_order' => 2,
                 'status' => '1',
+                'show_in_header' => '1',
+                'show_in_footer' => '0',
             ])
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('admin.menus.items.index', $menu));
@@ -75,6 +77,8 @@ class MenusTest extends TestCase
                 'target' => '_blank',
                 'sort_order' => 1,
                 'status' => '1',
+                'show_in_header' => '1',
+                'show_in_footer' => '1',
             ])
             ->assertSessionHasNoErrors();
 
@@ -82,6 +86,8 @@ class MenusTest extends TestCase
         $this->assertSame('custom_url', $item->type);
         $this->assertSame('/contact', $item->url);
         $this->assertNull($item->page_id);
+        $this->assertTrue($item->show_in_header);
+        $this->assertTrue($item->show_in_footer);
 
         $this->actingAs($admin)
             ->patch(route('admin.menus.items.toggle-status', [$menu, $item]))
@@ -121,6 +127,8 @@ class MenusTest extends TestCase
                 'target' => '_self',
                 'sort_order' => 0,
                 'status' => '1',
+                'show_in_header' => '1',
+                'show_in_footer' => '0',
             ])
             ->assertSessionHasErrors(['url', 'parent_id']);
 
@@ -145,6 +153,8 @@ class MenusTest extends TestCase
                 'target' => '_self',
                 'sort_order' => 0,
                 'status' => '1',
+                'show_in_header' => '1',
+                'show_in_footer' => '0',
             ])
             ->assertSessionHasErrors('parent_id');
 
@@ -242,6 +252,27 @@ class MenusTest extends TestCase
             'status' => false,
             'sort_order' => 3,
         ]);
+        $menu->items()->create([
+            'title' => 'Header hidden',
+            'type' => 'custom_url',
+            'url' => '/header-hidden',
+            'show_in_header' => false,
+            'sort_order' => 4,
+        ]);
+        $disabledParent = $menu->items()->create([
+            'title' => 'Disabled parent',
+            'type' => 'custom_url',
+            'url' => '/disabled-parent',
+            'status' => false,
+            'sort_order' => 5,
+        ]);
+        $menu->items()->create([
+            'parent_id' => $disabledParent->id,
+            'title' => 'Child below disabled parent',
+            'type' => 'custom_url',
+            'url' => '/disabled-child',
+            'sort_order' => 1,
+        ]);
         Menu::create([
             'name' => 'Disabled Header',
             'location' => 'header',
@@ -257,6 +288,33 @@ class MenusTest extends TestCase
             ->assertJsonPath('data.items.1.url', '/blog/launch')
             ->assertJsonPath('data.items.1.target', '_blank')
             ->assertJsonCount(2, 'data.items');
+    }
+
+    public function test_footer_api_returns_only_footer_visible_items(): void
+    {
+        $menu = Menu::create([
+            'name' => 'Footer Menu',
+            'location' => 'footer',
+            'status' => true,
+        ]);
+        $menu->items()->create([
+            'title' => 'Footer visible',
+            'type' => 'custom_url',
+            'url' => '/footer-visible',
+            'show_in_footer' => true,
+        ]);
+        $menu->items()->create([
+            'title' => 'Footer hidden',
+            'type' => 'custom_url',
+            'url' => '/footer-hidden',
+            'show_in_footer' => false,
+        ]);
+
+        $this->getJson(route('frontend.menus.footer'))
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Footer Menu')
+            ->assertJsonPath('data.items.0.title', 'Footer visible')
+            ->assertJsonCount(1, 'data.items');
     }
 
     public function test_header_api_returns_null_when_no_active_header_menu_exists(): void

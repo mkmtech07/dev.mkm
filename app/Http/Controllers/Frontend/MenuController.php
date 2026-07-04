@@ -12,4 +12,9 @@ class MenuController extends Controller
     {
         return response()->json(['data' => $menus->get('header')]);
     }
+
+    public function footer(MenuCacheService $menus): JsonResponse
+    {
+        return response()->json(['data' => $menus->get('footer')]);
+    }
 }

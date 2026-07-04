@@ -16,6 +16,36 @@ const appName = siteSettings.siteName;
 
 let requestController;
 
+const preloadImage = (url) => new Promise((resolve) => {
+    if (! url) {
+        resolve();
+        return;
+    }
+
+    const image = new Image();
+    let settled = false;
+    const finish = () => {
+        if (settled) {
+            return;
+        }
+
+        settled = true;
+        window.clearTimeout(timeout);
+        resolve();
+    };
+    const timeout = window.setTimeout(finish, 1400);
+
+    image.onload = finish;
+    image.onerror = finish;
+    image.src = url;
+});
+
+const firstBlockImage = (blocks) => {
+    const firstBlock = blocks.find((block) => block.type === 'hero') || blocks[0];
+
+    return firstBlock?.background_image || firstBlock?.image || null;
+};
+
 const safeContent = computed(() => DOMPurify.sanitize(page.value?.content || '', {
     USE_PROFILES: { html: true },
 }));
@@ -70,7 +100,9 @@ const loadPage = async (slug) => {
 
             if (blocksResponse.ok) {
                 const blocksPayload = await blocksResponse.json();
-                pageBlocks.value = Array.isArray(blocksPayload.blocks) ? blocksPayload.blocks : [];
+                const blocks = Array.isArray(blocksPayload.blocks) ? blocksPayload.blocks : [];
+                await preloadImage(firstBlockImage(blocks));
+                pageBlocks.value = blocks;
             }
         } catch (blocksError) {
             if (blocksError.name !== 'AbortError') {
@@ -136,7 +168,7 @@ onBeforeUnmount(() => {
         <section v-else-if="page" class="section-padding">
             <div class="container">
                 <article>
-                    <header class="mx-auto mb-5 text-center page-header">
+                    <header class="mx-auto mb-5 text-center page-header animate-on-scroll fade-up">
                         <h1 class="display-5 fw-bold mb-3">{{ page.title }}</h1>
                         <p v-if="page.meta_description" class="lead text-secondary mb-0">
                             {{ page.meta_description }}
@@ -145,12 +177,17 @@ onBeforeUnmount(() => {
 
                     <img
                         v-if="page.featured_image"
-                        class="featured-image img-fluid rounded-4 shadow-sm mb-5"
+                        class="featured-image img-fluid shadow-sm mb-5 animate-on-scroll scale-in"
                         :src="page.featured_image"
                         :alt="page.title"
+                        loading="eager"
+                        fetchpriority="high"
+                        decoding="async"
+                        width="1200"
+                        height="675"
                     >
 
-                    <div class="page-content mx-auto" v-html="safeContent"></div>
+                    <div class="page-content mx-auto animate-on-scroll fade-up" v-html="safeContent"></div>
                 </article>
             </div>
         </section>
@@ -166,23 +203,24 @@ onBeforeUnmount(() => {
 .featured-image {
     display: block;
     width: 100%;
-    max-height: 520px;
+    border-radius: 0.5rem;
+    max-height: 440px;
     object-fit: cover;
 }
 
 .page-content {
     color: #495057;
-    font-size: 1.05rem;
-    line-height: 1.8;
+    font-size: 1rem;
+    line-height: 1.72;
 }
 
 .page-content :deep(h2),
 .page-content :deep(h3),
 .page-content :deep(h4) {
     color: #212529;
-    font-weight: 700;
+    font-weight: 600;
     margin-bottom: 1rem;
-    margin-top: 2rem;
+    margin-top: 1.75rem;
 }
 
 .page-content :deep(img) {

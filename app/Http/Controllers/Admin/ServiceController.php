@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ServiceRequest;
 use App\Models\Service;
+use App\Services\RedirectService;
 use App\Support\MediaPicker;
 use App\Support\PublicImage;
 use Illuminate\Http\RedirectResponse;
@@ -67,6 +68,7 @@ class ServiceController extends Controller
     public function update(ServiceRequest $request, Service $service): RedirectResponse
     {
         $data = $request->safe()->except(['image', ...MediaPicker::fieldInputs(['image'])]);
+        $oldSlug = $service->slug;
         $oldImage = null;
 
         if ($request->hasFile('image')) {
@@ -81,6 +83,14 @@ class ServiceController extends Controller
         }
 
         $service->update($data);
+        if ($oldSlug !== $service->slug) {
+            app(RedirectService::class)->createFromSlugChange(
+                '/services/'.$oldSlug,
+                '/services/'.$service->slug,
+                'service_slug_change',
+                $request->user(),
+            );
+        }
         PublicImage::delete($oldImage);
 
         return to_route('admin.services.index')

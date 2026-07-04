@@ -10,7 +10,10 @@ class ActivityLog extends Model
 {
     public const STATUSES = ['success', 'failed', 'warning'];
 
-    public const ACTIONS = ['create', 'update', 'delete', 'status', 'backup', 'settings', 'login', 'logout', 'failed_login'];
+    public const ACTIONS = [
+        'create', 'update', 'delete', 'status', 'backup', 'settings', 'login', 'logout', 'failed_login',
+        'generated', 'regenerated', 'published', 'unpublished', 'linked_to_footer', 'ignored', 'fixed',
+    ];
 
     protected $fillable = [
         'user_id', 'user_name', 'user_email', 'action', 'module', 'model_type', 'model_id',

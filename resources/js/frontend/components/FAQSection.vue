@@ -36,13 +36,13 @@ onBeforeUnmount(() => {
 <template>
     <section v-if="faqs.length" class="section-padding bg-light">
         <div class="container">
-            <div class="text-center mb-5">
+            <div class="text-center mb-5 animate-on-scroll fade-up">
                 <p class="text-primary text-uppercase fw-semibold mb-2">FAQ</p>
                 <h2 class="display-6 fw-bold">Frequently asked questions</h2>
                 <p class="text-secondary mb-0">Quick answers to questions we hear most often.</p>
             </div>
 
-            <div id="homepage-faq-accordion" class="accordion accordion-flush faq-accordion mx-auto shadow-sm rounded-4 overflow-hidden">
+            <div id="homepage-faq-accordion" class="accordion accordion-flush faq-accordion mx-auto shadow-sm overflow-hidden animate-on-scroll fade-up">
                 <div v-for="(faq, index) in faqs" :key="faq.id" class="accordion-item">
                     <h3 :id="`faq-heading-${faq.id}`" class="accordion-header">
                         <button

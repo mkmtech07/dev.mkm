@@ -7,6 +7,8 @@ const props = defineProps({
         type: Object,
         required: true,
     },
+    imageLoading: { type: String, default: 'lazy' },
+    imageFetchPriority: { type: String, default: 'auto' },
 });
 
 const publishedDate = computed(() => {
@@ -23,31 +25,35 @@ const publishedDate = computed(() => {
 </script>
 
 <template>
-    <article class="card blog-card h-100 border-0 shadow-sm overflow-hidden">
+    <article class="card blog-card polish-card h-100 border-0 shadow-sm overflow-hidden">
         <RouterLink class="blog-image-wrap bg-light" :to="`/blog/${blog.slug}`" :aria-label="`Read ${blog.title}`">
             <img
                 v-if="blog.featured_image"
                 class="blog-image"
                 :src="blog.featured_image"
                 :alt="blog.title"
-                loading="lazy"
+                :loading="imageLoading"
+                :fetchpriority="imageFetchPriority"
+                decoding="async"
+                width="800"
+                height="450"
             >
             <div v-else class="blog-image-placeholder d-grid text-primary" aria-hidden="true">
                 <span class="display-5 fw-bold">B</span>
             </div>
         </RouterLink>
 
-        <div class="card-body d-flex flex-column p-4">
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <div class="card-body d-flex flex-column p-3 p-lg-4">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                 <BaseBadge v-if="blog.category" :text="blog.category.name" variant="light" />
                 <BaseBadge v-if="blog.is_featured" text="Featured" variant="warning" />
                 <small v-if="publishedDate" class="text-secondary ms-auto">{{ publishedDate }}</small>
             </div>
 
-            <h3 class="h4 mb-3">
+            <h3 class="blog-card-title h5 mb-2">
                 <RouterLink class="blog-title-link" :to="`/blog/${blog.slug}`">{{ blog.title }}</RouterLink>
             </h3>
-            <p v-if="blog.excerpt" class="text-secondary flex-grow-1">{{ blog.excerpt }}</p>
+            <p v-if="blog.excerpt" class="blog-excerpt text-secondary flex-grow-1">{{ blog.excerpt }}</p>
 
             <div class="d-flex justify-content-between align-items-center gap-3 mt-2 small text-secondary">
                 <span>{{ blog.author || 'Editorial team' }}</span>
@@ -61,12 +67,12 @@ const publishedDate = computed(() => {
 
 <style scoped>
 .blog-card {
-    transition: transform 180ms ease, box-shadow 180ms ease;
+    transition: transform 300ms var(--frontend-hover-ease, ease), box-shadow 300ms var(--frontend-hover-ease, ease);
 }
 
 .blog-card:hover {
-    transform: translateY(-0.3rem);
-    box-shadow: 0 1rem 2.5rem rgba(33, 37, 41, 0.12) !important;
+    transform: translateY(-0.25rem);
+    box-shadow: 0 0.75rem 1.7rem rgba(33, 37, 41, 0.11) !important;
 }
 
 .blog-image-wrap {
@@ -83,11 +89,11 @@ const publishedDate = computed(() => {
 
 .blog-image {
     object-fit: cover;
-    transition: transform 300ms ease;
+    transition: transform 500ms var(--frontend-ease, ease);
 }
 
 .blog-card:hover .blog-image {
-    transform: scale(1.035);
+    transform: scale(1.025);
 }
 
 .blog-image-placeholder {
@@ -102,6 +108,16 @@ const publishedDate = computed(() => {
 
 .blog-title-link:hover {
     color: var(--bs-primary);
+}
+
+.blog-card-title {
+    font-weight: 600;
+    line-height: 1.28;
+}
+
+.blog-excerpt {
+    font-size: 0.94rem;
+    line-height: 1.55;
 }
 
 @media (prefers-reduced-motion: reduce) {

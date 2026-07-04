@@ -13,8 +13,10 @@ class RolePermissionSeeder extends Seeder
     /** @var array<string, array<int, string>> */
     private const MODULES = [
         'Dashboard' => ['dashboard.view'],
+        'Admin Help' => ['admin_help.view'],
         'System Health' => ['system_health.view', 'system_health.run', 'system_health.fix'],
         'Maintenance Tools' => ['maintenance_tools.view', 'maintenance_tools.run', 'maintenance_tools.logs'],
+        'Custom Error Pages' => ['custom_error_pages.view', 'custom_error_pages.edit', 'custom_error_pages.preview', 'custom_error_pages.reset'],
         'Analytics' => ['analytics.view', 'analytics.visitors', 'analytics.page_views'],
         'Subscriptions' => ['subscriptions.dashboard'],
         'Subscription Plans' => ['subscription_plans.view', 'subscription_plans.create', 'subscription_plans.edit', 'subscription_plans.delete'],
@@ -27,6 +29,9 @@ class RolePermissionSeeder extends Seeder
         'Tenant Clone Logs' => ['tenant_clone_logs.view'],
         'Demo Setup' => ['demo_setup.view', 'demo_setup.run', 'demo_setup.logs'],
         'Pages' => ['pages.view', 'pages.create', 'pages.edit', 'pages.delete'],
+        'Legal Pages' => ['legal_pages.view', 'legal_pages.create', 'legal_pages.edit', 'legal_pages.delete', 'legal_pages.publish'],
+        'Redirects' => ['redirects.view', 'redirects.create', 'redirects.edit', 'redirects.delete', 'redirects.status'],
+        'Broken Links' => ['broken_links.view', 'broken_links.edit', 'broken_links.delete'],
         'Blog' => ['blog.view', 'blog.create', 'blog.edit', 'blog.delete'],
         'Blog Categories' => ['blog_categories.view', 'blog_categories.create', 'blog_categories.edit', 'blog_categories.delete'],
         'Services' => ['services.view', 'services.create', 'services.edit', 'services.delete'],
@@ -51,6 +56,7 @@ class RolePermissionSeeder extends Seeder
         'Proposals' => ['proposals.view', 'proposals.create', 'proposals.edit', 'proposals.delete', 'proposals.print', 'proposals.status'],
         'Client Requirements' => ['client_requirements.view', 'client_requirements.create', 'client_requirements.edit', 'client_requirements.delete', 'client_requirements.status', 'client_requirements.files'],
         'Client Projects' => ['client_projects.view', 'client_projects.create', 'client_projects.edit', 'client_projects.delete', 'client_projects.status', 'client_projects.tasks', 'client_projects.notes', 'client_projects.print'],
+        'Client Handover Notes' => ['client_handover_notes.view', 'client_handover_notes.create', 'client_handover_notes.edit', 'client_handover_notes.delete', 'client_handover_notes.print', 'client_handover_notes.status', 'client_handover_notes.public_link'],
         'QA Templates' => ['qa_templates.view', 'qa_templates.create', 'qa_templates.edit', 'qa_templates.delete'],
         'QA Runs' => ['qa_runs.view', 'qa_runs.create', 'qa_runs.edit', 'qa_runs.delete', 'qa_runs.status', 'qa_runs.approve', 'qa_runs.print'],
         'Portfolios' => ['portfolios.view', 'portfolios.create', 'portfolios.edit', 'portfolios.delete', 'portfolios.status'],
@@ -108,15 +114,17 @@ class RolePermissionSeeder extends Seeder
                 'admin' => $permissions->reject(fn (Permission $permission) => in_array($permission->module, ['Roles', 'Permissions', 'User Roles'], true)),
                 'editor' => $permissions->filter(fn (Permission $permission) => in_array($permission->module, [
                     'Dashboard', 'Pages', 'Blog', 'Blog Categories', 'Services', 'About', 'Testimonials',
-                    'Team Members', 'Gallery', 'FAQ', 'Menus', 'Footer', 'Homepage Sections',
+                    'Team Members', 'Gallery', 'FAQ', 'Menus', 'Footer', 'Legal Pages', 'Redirects', 'Broken Links', 'Homepage Sections',
                     'Page Blocks', 'Hero Sliders', 'Media Library', 'Media Picker', 'SEO', 'Maintenance', 'Email Templates',
+                    'Admin Help',
                 ], true)),
                 'manager' => $permissions->filter(fn (Permission $permission) => in_array($permission->module, [
                     'Dashboard', 'System Health', 'Leads', 'Newsletter', 'Contact Messages', 'Notifications', 'Activity Logs',
-                    'Follow-up Templates', 'Client Requirements', 'Client Projects', 'QA Templates', 'QA Runs', 'Portfolios', 'Portfolio Categories',
+                    'Follow-up Templates', 'Client Requirements', 'Client Projects', 'Client Handover Notes', 'QA Templates', 'QA Runs', 'Portfolios', 'Portfolio Categories',
+                    'Admin Help',
                 ], true)),
                 default => $permissions->filter(fn (Permission $permission) => in_array($permission->slug, [
-                    'dashboard.view', 'leads.view', 'leads.create', 'leads.edit', 'contact_messages.view',
+                    'dashboard.view', 'admin_help.view', 'leads.view', 'leads.create', 'leads.edit', 'contact_messages.view',
                 ], true)),
             };
 

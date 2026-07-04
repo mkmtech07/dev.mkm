@@ -2,15 +2,19 @@
 
 use App\Http\Controllers\Admin\AboutSectionController;
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\AdminHelpController;
 use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\Api\AdminNotificationApiController;
 use App\Http\Controllers\Admin\Api\MediaPickerController;
 use App\Http\Controllers\Admin\BlogCategoryController;
 use App\Http\Controllers\Admin\BlogController;
+use App\Http\Controllers\Admin\BrokenLinkController;
 use App\Http\Controllers\Admin\BackupController;
+use App\Http\Controllers\Admin\ClientHandoverNoteController;
 use App\Http\Controllers\Admin\ClientProjectController;
 use App\Http\Controllers\Admin\ClientRequirementController;
 use App\Http\Controllers\Admin\ContactMessageController;
+use App\Http\Controllers\Admin\CustomErrorPageController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DemoSetupController;
 use App\Http\Controllers\Admin\EmailAutomationSettingController;
@@ -21,6 +25,7 @@ use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\HeroSliderController;
 use App\Http\Controllers\Admin\LeadController;
 use App\Http\Controllers\Admin\LeadNoteController;
+use App\Http\Controllers\Admin\LegalPageGeneratorController;
 use App\Http\Controllers\Admin\MailLogController;
 use App\Http\Controllers\Admin\MailSettingController;
 use App\Http\Controllers\Admin\MaintenanceToolController;
@@ -35,6 +40,7 @@ use App\Http\Controllers\Admin\PortfolioController;
 use App\Http\Controllers\Admin\QaChecklistRunController;
 use App\Http\Controllers\Admin\QaChecklistTemplateController;
 use App\Http\Controllers\Admin\ProposalController;
+use App\Http\Controllers\Admin\RedirectController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\RestoreController;
 use App\Http\Controllers\Admin\ServiceController;
@@ -82,13 +88,19 @@ use App\Http\Controllers\PublicLeadController;
 use App\Http\Controllers\PublicNewsletterSubscriberController;
 use App\Http\Controllers\PublicSeoController;
 use App\Models\AboutSection;
+use App\Models\Blog;
 use App\Models\Faq;
 use App\Models\Gallery;
 use App\Models\HeroSlider;
 use App\Models\Page;
 use App\Models\PageBlock;
+use App\Models\Portfolio;
+use App\Models\PortfolioCategory;
 use App\Models\Service;
+use App\Services\BrokenLinkService;
+use App\Services\RedirectService;
 use App\Services\ServicePackageService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use App\Models\Testimonial;
 use App\Models\TeamMember;
@@ -265,6 +277,8 @@ Route::get('/api/faqs', function () {
 
 Route::get('/api/menus/header', [FrontendMenuController::class, 'header'])
     ->name('frontend.menus.header');
+Route::get('/api/menus/footer', [FrontendMenuController::class, 'footer'])
+    ->name('frontend.menus.footer');
 
 Route::get('/api/footer', [FrontendFooterController::class, 'show'])
     ->name('frontend.footer.show');
@@ -302,6 +316,10 @@ Route::post('/client-requirement/{token}', [ClientRequirementFormController::cla
     ->where('token', '[A-Za-z0-9]+')
     ->middleware('throttle:5,1')
     ->name('client-requirements.public.submit');
+Route::get('/handover/{handoverNo}/{token}', [ClientHandoverNoteController::class, 'publicShow'])
+    ->where('handoverNo', '[A-Za-z0-9-]+')
+    ->where('token', '[A-Za-z0-9]+')
+    ->name('client-handover-notes.public.show');
 
 Route::post('/contact-messages', [FrontendContactMessageController::class, 'store'])
     ->middleware('throttle:6,1')
@@ -314,6 +332,8 @@ Route::get('/api/pages/{slug}', function (string $slug) {
         ->first();
 
     if (! $page) {
+        app(BrokenLinkService::class)->logBrokenLink(request(), '/'.$slug);
+
         return response()->json(['message' => 'Page not found.'], 404);
     }
 
@@ -404,6 +424,13 @@ Route::middleware('auth')->group(function () {
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::redirect('/', '/admin/dashboard')->name('index');
         Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.view')->name('dashboard');
+        Route::get('/help', [AdminHelpController::class, 'index'])
+            ->middleware('permission:admin_help.view')
+            ->name('help.index');
+        Route::get('/help/{slug}', [AdminHelpController::class, 'show'])
+            ->middleware('permission:admin_help.view')
+            ->where('slug', '[A-Za-z0-9-]+')
+            ->name('help.show');
 
         Route::prefix('system-health')->name('system-health.')->group(function () {
             Route::get('/', [SystemHealthController::class, 'dashboard'])
@@ -463,6 +490,32 @@ Route::middleware('auth')->group(function () {
             Route::get('/logs', [MaintenanceToolController::class, 'logs'])
                 ->middleware('permission:maintenance_tools.logs')
                 ->name('logs');
+        });
+
+        Route::prefix('custom-error-pages')->name('custom-error-pages.')->group(function () {
+            Route::get('/', [CustomErrorPageController::class, 'index'])
+                ->middleware('permission:custom_error_pages.view')
+                ->name('index');
+            Route::get('/{customErrorPage}/edit', [CustomErrorPageController::class, 'edit'])
+                ->middleware('permission:custom_error_pages.edit')
+                ->where('customErrorPage', '[0-9]{3}')
+                ->name('edit');
+            Route::put('/{customErrorPage}', [CustomErrorPageController::class, 'update'])
+                ->middleware('permission:custom_error_pages.edit')
+                ->where('customErrorPage', '[0-9]{3}')
+                ->name('update');
+            Route::get('/{customErrorPage}/preview', [CustomErrorPageController::class, 'preview'])
+                ->middleware('permission:custom_error_pages.preview')
+                ->where('customErrorPage', '[0-9]{3}')
+                ->name('preview');
+            Route::post('/{customErrorPage}/reset', [CustomErrorPageController::class, 'reset'])
+                ->middleware('permission:custom_error_pages.reset')
+                ->where('customErrorPage', '[0-9]{3}')
+                ->name('reset');
+            Route::patch('/{customErrorPage}/toggle-status', [CustomErrorPageController::class, 'toggleStatus'])
+                ->middleware('permission:custom_error_pages.edit')
+                ->where('customErrorPage', '[0-9]{3}')
+                ->name('toggle-status');
         });
 
         Route::get('/subscriptions', SubscriptionDashboardController::class)
@@ -588,6 +641,33 @@ Route::middleware('auth')->group(function () {
             ->middlewareFor(['create', 'store'], 'permission:client_projects.create')
             ->middlewareFor(['edit', 'update'], 'permission:client_projects.edit')
             ->middlewareFor('destroy', 'permission:client_projects.delete');
+        Route::get('/client-handover-notes/{clientHandoverNote}/print', [ClientHandoverNoteController::class, 'print'])
+            ->middleware('permission:client_handover_notes.print')
+            ->name('client-handover-notes.print');
+        Route::post('/client-handover-notes/{clientHandoverNote}/duplicate', [ClientHandoverNoteController::class, 'duplicate'])
+            ->middleware('permission:client_handover_notes.create')
+            ->name('client-handover-notes.duplicate');
+        Route::patch('/client-handover-notes/{clientHandoverNote}/mark-ready', [ClientHandoverNoteController::class, 'markReady'])
+            ->middleware('permission:client_handover_notes.status')
+            ->name('client-handover-notes.mark-ready');
+        Route::patch('/client-handover-notes/{clientHandoverNote}/mark-delivered', [ClientHandoverNoteController::class, 'markDelivered'])
+            ->middleware('permission:client_handover_notes.status')
+            ->name('client-handover-notes.mark-delivered');
+        Route::patch('/client-handover-notes/{clientHandoverNote}/mark-accepted', [ClientHandoverNoteController::class, 'markAccepted'])
+            ->middleware('permission:client_handover_notes.status')
+            ->name('client-handover-notes.mark-accepted');
+        Route::patch('/client-handover-notes/{clientHandoverNote}/toggle-public', [ClientHandoverNoteController::class, 'togglePublic'])
+            ->middleware('permission:client_handover_notes.public_link')
+            ->name('client-handover-notes.toggle-public');
+        Route::patch('/client-handover-notes/{clientHandoverNote}/regenerate-token', [ClientHandoverNoteController::class, 'regenerateToken'])
+            ->middleware('permission:client_handover_notes.public_link')
+            ->name('client-handover-notes.regenerate-token');
+        Route::resource('/client-handover-notes', ClientHandoverNoteController::class)
+            ->parameters(['client-handover-notes' => 'clientHandoverNote'])
+            ->middlewareFor(['index', 'show'], 'permission:client_handover_notes.view')
+            ->middlewareFor(['create', 'store'], 'permission:client_handover_notes.create')
+            ->middlewareFor(['edit', 'update'], 'permission:client_handover_notes.edit')
+            ->middlewareFor('destroy', 'permission:client_handover_notes.delete');
         Route::post('/qa-checklist-templates/{qaChecklistTemplate}/duplicate', [QaChecklistTemplateController::class, 'duplicate'])
             ->middleware('permission:qa_templates.create')
             ->name('qa-checklist-templates.duplicate');
@@ -954,6 +1034,34 @@ Route::middleware('auth')->group(function () {
                 ->middlewareFor(['edit', 'update'], 'permission:seo.edit')
                 ->middlewareFor('destroy', 'permission:seo.delete');
         });
+        Route::patch('/redirects/{redirect}/toggle-status', [RedirectController::class, 'toggleStatus'])
+            ->middleware('permission:redirects.status')
+            ->name('redirects.toggle-status');
+        Route::post('/redirects/{redirect}/test', [RedirectController::class, 'test'])
+            ->middleware('permission:redirects.view')
+            ->name('redirects.test');
+        Route::resource('/redirects', RedirectController::class)
+            ->middlewareFor(['index', 'show'], 'permission:redirects.view')
+            ->middlewareFor(['create', 'store'], 'permission:redirects.create')
+            ->middlewareFor(['edit', 'update'], 'permission:redirects.edit')
+            ->middlewareFor('destroy', 'permission:redirects.delete');
+        Route::delete('/broken-links/clear-ignored', [BrokenLinkController::class, 'clearIgnored'])
+            ->middleware('permission:broken_links.delete')
+            ->name('broken-links.clear-ignored');
+        Route::get('/broken-links/{brokenLink}/create-redirect', [BrokenLinkController::class, 'createRedirect'])
+            ->middleware(['permission:broken_links.edit', 'permission:redirects.create'])
+            ->name('broken-links.create-redirect');
+        Route::patch('/broken-links/{brokenLink}/ignore', [BrokenLinkController::class, 'ignore'])
+            ->middleware('permission:broken_links.edit')
+            ->name('broken-links.ignore');
+        Route::patch('/broken-links/{brokenLink}/mark-fixed', [BrokenLinkController::class, 'markFixed'])
+            ->middleware('permission:broken_links.edit')
+            ->name('broken-links.mark-fixed');
+        Route::resource('/broken-links', BrokenLinkController::class)
+            ->parameters(['broken-links' => 'brokenLink'])
+            ->only(['index', 'show', 'destroy'])
+            ->middlewareFor(['index', 'show'], 'permission:broken_links.view')
+            ->middlewareFor('destroy', 'permission:broken_links.delete');
         Route::resource('/hero-sliders', HeroSliderController::class)->except('show')
             ->middlewareFor('index', 'permission:hero_sliders.view')
             ->middlewareFor(['create', 'store'], 'permission:hero_sliders.create')
@@ -1005,6 +1113,40 @@ Route::middleware('auth')->group(function () {
             ->middlewareFor(['create', 'store'], 'permission:pages.create')
             ->middlewareFor(['edit', 'update'], 'permission:pages.edit')
             ->middlewareFor('destroy', 'permission:pages.delete');
+        Route::prefix('legal-pages')->name('legal-pages.')->group(function () {
+            Route::get('/', [LegalPageGeneratorController::class, 'index'])
+                ->middleware('permission:legal_pages.view')
+                ->name('index');
+            Route::get('/create', [LegalPageGeneratorController::class, 'create'])
+                ->middleware('permission:legal_pages.create,legal_pages.edit')
+                ->name('create');
+            Route::post('/preview', [LegalPageGeneratorController::class, 'preview'])
+                ->middleware('permission:legal_pages.create,legal_pages.edit')
+                ->name('preview');
+            Route::post('/', [LegalPageGeneratorController::class, 'store'])
+                ->middleware('permission:legal_pages.create,legal_pages.edit')
+                ->name('store');
+            Route::get('/{page}/preview', [LegalPageGeneratorController::class, 'show'])
+                ->middleware('permission:legal_pages.view')
+                ->whereNumber('page')
+                ->name('show');
+            Route::get('/{page}/edit', [LegalPageGeneratorController::class, 'edit'])
+                ->middleware('permission:legal_pages.edit')
+                ->whereNumber('page')
+                ->name('edit');
+            Route::get('/{page}/regenerate', [LegalPageGeneratorController::class, 'regenerate'])
+                ->middleware('permission:legal_pages.edit')
+                ->whereNumber('page')
+                ->name('regenerate');
+            Route::patch('/{page}/toggle-status', [LegalPageGeneratorController::class, 'toggleStatus'])
+                ->middleware('permission:legal_pages.publish')
+                ->whereNumber('page')
+                ->name('toggle-status');
+            Route::post('/{page}/link-footer', [LegalPageGeneratorController::class, 'linkFooter'])
+                ->middleware('permission:legal_pages.edit')
+                ->whereNumber('page')
+                ->name('link-footer');
+        });
         Route::patch('/menus/{menu}/toggle-status', [MenuController::class, 'toggleStatus'])
             ->middleware('permission:menus.edit')
             ->name('menus.toggle-status');
@@ -1127,6 +1269,64 @@ Route::middleware('auth')->group(function () {
 
 require __DIR__.'/auth.php';
 
-Route::get('/{any?}', function () {
-    return view('frontend.app');
-})->where('any', '^(?!admin|install|login|register|dashboard|logout|password).*$');
+$frontendStaticPaths = [
+    '/',
+    '/about',
+    '/services',
+    '/gallery',
+    '/blog',
+    '/contact',
+    '/portfolio',
+];
+
+Route::get('/{any?}', function (Request $request, RedirectService $redirects, BrokenLinkService $brokenLinks) use ($frontendStaticPaths) {
+    if ($response = $redirects->redirectResponseForRequest($request)) {
+        return $response;
+    }
+
+    $path = $redirects->normalizeSourcePath($request->getPathInfo());
+
+    if (in_array($path, $frontendStaticPaths, true)) {
+        return view('frontend.app');
+    }
+
+    if (preg_match('#^/blog/([A-Za-z0-9-]+)$#', $path, $matches)) {
+        if (Schema::hasTable('blogs') && Blog::query()->active()->published()->where('slug', $matches[1])->exists()) {
+            return view('frontend.app');
+        }
+
+        $brokenLinks->logBrokenLink($request, $path);
+
+        abort(404);
+    }
+
+    if (preg_match('#^/portfolio/category/([A-Za-z0-9-]+)$#', $path, $matches)) {
+        if (Schema::hasTable('portfolio_categories') && PortfolioCategory::query()->active()->where('slug', $matches[1])->exists()) {
+            return view('frontend.app');
+        }
+
+        $brokenLinks->logBrokenLink($request, $path);
+
+        abort(404);
+    }
+
+    if (preg_match('#^/portfolio/([A-Za-z0-9-]+)$#', $path, $matches)) {
+        if (Schema::hasTable('portfolios') && Portfolio::query()->published()->where('slug', $matches[1])->exists()) {
+            return view('frontend.app');
+        }
+
+        $brokenLinks->logBrokenLink($request, $path);
+
+        abort(404);
+    }
+
+    if (preg_match('#^/([A-Za-z0-9-]+)$#', $path, $matches)) {
+        if (Schema::hasTable('pages') && Page::query()->where('slug', $matches[1])->where('status', true)->exists()) {
+            return view('frontend.app');
+        }
+    }
+
+    $brokenLinks->logBrokenLink($request, $path);
+
+    abort(404);
+})->where('any', '^(?!admin(?:/|$)|install(?:/|$)|api(?:/|$)|storage(?:/|$)|assets(?:/|$)|build(?:/|$)|vendor(?:/|$)|uploads(?:/|$)|login$|register$|dashboard$|logout$|profile(?:/|$)|password(?:/|$)|favicon\.ico$|robots\.txt$|sitemap\.xml$).*$');

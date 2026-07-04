@@ -6,7 +6,7 @@
 @section('content')
     @php
         $statusClasses=['success'=>'text-bg-success','failed'=>'text-bg-danger','warning'=>'text-bg-warning'];
-        $actionClasses=['create'=>'text-bg-success','update'=>'text-bg-primary','settings'=>'text-bg-info','delete'=>'text-bg-danger','status'=>'text-bg-warning','backup'=>'text-bg-dark','login'=>'text-bg-success','logout'=>'text-bg-secondary','failed_login'=>'text-bg-danger'];
+        $actionClasses=['create'=>'text-bg-success','update'=>'text-bg-primary','settings'=>'text-bg-info','delete'=>'text-bg-danger','status'=>'text-bg-warning','backup'=>'text-bg-dark','login'=>'text-bg-success','logout'=>'text-bg-secondary','failed_login'=>'text-bg-danger','generated'=>'text-bg-success','regenerated'=>'text-bg-info','published'=>'text-bg-success','unpublished'=>'text-bg-warning','linked_to_footer'=>'text-bg-primary','ignored'=>'text-bg-secondary','fixed'=>'text-bg-success'];
         $filtersActive=$search!==''||$module!==''||$action!==''||$status!==''||$dateFrom!==''||$dateTo!=='';
     @endphp
     <div class="d-flex justify-content-between align-items-start gap-3 mb-4"><div><h2 class="h5 mb-1">Admin audit trail</h2><p class="text-secondary mb-0">A read-only history of meaningful administrative and authentication activity.</p></div><span class="badge text-bg-dark">Read only</span></div>

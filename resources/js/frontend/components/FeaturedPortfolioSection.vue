@@ -54,16 +54,16 @@ onBeforeUnmount(() => requestController?.abort());
         <div class="container">
             <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-5">
                 <BaseSectionTitle
-                    class="portfolio-title"
+                    class="portfolio-title animate-on-scroll fade-up"
                     :eyebrow="eyebrow"
                     :title="title"
                     :description="description"
                 />
-                <RouterLink class="btn btn-outline-primary" to="/portfolio">View portfolio</RouterLink>
+                <RouterLink class="btn btn-outline-primary animate-on-scroll fade-up" to="/portfolio">View portfolio</RouterLink>
             </div>
 
-            <div class="row g-4">
-                <div v-for="portfolio in displayedPortfolios" :key="portfolio.id" class="col-md-6 col-xl-4">
+            <div class="row g-4 stagger-parent">
+                <div v-for="portfolio in displayedPortfolios" :key="portfolio.id" class="col-md-6 col-xl-4 animate-on-scroll fade-up stagger-item">
                     <PortfolioCard :portfolio="portfolio" />
                 </div>
             </div>

@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\AdminNotification;
 use App\Models\ActivityLog;
+use App\Models\CustomErrorPage;
 use App\Models\EmailAutomationSetting;
 use App\Models\MailLog;
 use App\Models\MailSetting;
@@ -96,7 +97,7 @@ class AppServiceProvider extends ServiceProvider
 
             $logger = app(ActivityLogger::class);
             $module = $logger->moduleForModel($model);
-            $statusFields = ['status', 'status_active', 'is_read', 'is_featured', 'featured', 'newsletter_status', 'show_in_menu'];
+            $statusFields = ['status', 'status_active', 'is_active', 'is_read', 'is_featured', 'featured', 'newsletter_status', 'show_in_menu'];
             $statusCompanionFields = ['subscribed_at', 'unsubscribed_at'];
             $changedKeys = array_keys($changes);
             $isStatusChange = array_intersect($changedKeys, $statusFields) !== []
@@ -154,6 +155,7 @@ class AppServiceProvider extends ServiceProvider
     private function shouldLogAdminWrite(Model $model): bool
     {
         if ($model instanceof ActivityLog || $model instanceof AdminNotification || $model instanceof EmailAutomationSetting || $model instanceof MailLog || $model instanceof MailSetting || $model instanceof ProposalItem || $model instanceof Role || $model instanceof Permission || $model instanceof ThemeSetting
+            || $model instanceof CustomErrorPage
             || $model instanceof MaintenanceSetting
             || ! Auth::check() || ! app()->bound('request')) {
             return false;

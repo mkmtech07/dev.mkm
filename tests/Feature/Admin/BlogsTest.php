@@ -253,6 +253,11 @@ class BlogsTest extends TestCase
 
     public function test_vue_blog_routes_mount_the_frontend_application(): void
     {
+        Blog::create($this->validData([
+            'title' => 'Example Article',
+            'slug' => 'example-article',
+        ]));
+
         $this->get('/blog')
             ->assertOk()
             ->assertSee('frontend-app');
@@ -260,6 +265,9 @@ class BlogsTest extends TestCase
         $this->get('/blog/example-article')
             ->assertOk()
             ->assertSee('frontend-app');
+
+        $this->get('/blog/missing-article')
+            ->assertNotFound();
     }
 
     /**

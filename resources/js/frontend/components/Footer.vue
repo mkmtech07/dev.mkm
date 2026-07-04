@@ -57,7 +57,8 @@ const fallbackSocialLinks = [
     { platform: 'LinkedIn', url: '#', icon: null, target: '_self' },
 ];
 
-const footerData = ref(fallbackData);
+const footerData = ref(null);
+const footerReady = ref(false);
 const requestController = new AbortController();
 const newsletterEmail = ref('');
 const newsletterLoading = ref(false);
@@ -66,8 +67,10 @@ const newsletterError = ref('');
 const newsletterValidation = ref({});
 let newsletterController;
 
+const resolvedFooterData = computed(() => footerData.value || fallbackData);
+
 const settings = computed(() => {
-    const footerSettings = footerData.value.settings || {};
+    const footerSettings = resolvedFooterData.value.settings || {};
 
     return {
         ...fallbackData.settings,
@@ -80,11 +83,11 @@ const settings = computed(() => {
         address: footerSettings.address || siteSettings.address,
     };
 });
-const sections = computed(() => (footerData.value.sections || []).filter((section) => (
+const sections = computed(() => (resolvedFooterData.value.sections || []).filter((section) => (
     section.type !== 'newsletter' || settings.value.newsletter_status
 )));
 const socialLinks = computed(() => {
-    if (footerData.value.social_links?.length) return footerData.value.social_links;
+    if (resolvedFooterData.value.social_links?.length) return resolvedFooterData.value.social_links;
 
     const globalLinks = [
         { platform: 'Facebook', url: siteSettings.facebookUrl, icon: 'bi bi-facebook', target: '_blank' },
@@ -169,18 +172,24 @@ onMounted(async () => {
             headers: { Accept: 'application/json' },
             signal: requestController.signal,
         });
-        if (! response.ok) return;
+
+        if (! response.ok) {
+            footerData.value = fallbackData;
+            return;
+        }
 
         const payload = await response.json();
-        if (payload.settings) {
-            footerData.value = {
+        footerData.value = payload.settings
+            ? {
                 settings: payload.settings,
                 sections: Array.isArray(payload.sections) ? payload.sections : [],
                 social_links: Array.isArray(payload.social_links) ? payload.social_links : [],
-            };
-        }
+            }
+            : fallbackData;
     } catch (error) {
         if (error.name !== 'AbortError') footerData.value = fallbackData;
+    } finally {
+        footerReady.value = true;
     }
 });
 
@@ -191,11 +200,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <footer class="dynamic-footer bg-dark text-white">
+    <footer v-if="footerReady" class="dynamic-footer site-footer bg-dark text-white animate-on-scroll fade-in">
         <div class="container py-5">
             <div class="footer-grid">
                 <div class="footer-brand">
-                    <img v-if="settings.footer_logo" class="footer-logo mb-3" :src="settings.footer_logo" :alt="`${siteSettings.siteName} footer logo`">
+                    <img v-if="settings.footer_logo" class="footer-logo mb-3" :src="settings.footer_logo" :alt="`${siteSettings.siteName} footer logo`" loading="lazy" decoding="async" width="160" height="50">
                     <h2 v-else class="h4 fw-bold">{{ siteSettings.siteName }}</h2>
                     <div v-if="settings.footer_description" class="text-white-50 footer-copy" v-html="safeFooterContent(settings.footer_description)"></div>
 
@@ -279,20 +288,32 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.site-footer {
+    background:
+        linear-gradient(135deg, rgba(10, 16, 28, 0.98), rgba(22, 29, 43, 0.98)) !important;
+}
+
+.site-footer .container.py-5 {
+    padding-top: 2.5rem !important;
+    padding-bottom: 2.5rem !important;
+}
+
 .footer-grid {
     display: grid;
     grid-template-columns: minmax(17rem, 2fr) repeat(3, minmax(10rem, 1fr));
-    gap: 2.5rem 2rem;
+    gap: 1.75rem 1.5rem;
     align-items: start;
 }
 
 .footer-logo {
-    max-height: 64px;
-    max-width: 190px;
+    max-height: 50px;
+    max-width: 160px;
     object-fit: contain;
 }
 
 .footer-copy {
+    font-size: 0.95rem;
+    line-height: 1.6;
     overflow-wrap: break-word;
     white-space: pre-line;
 }
@@ -300,6 +321,7 @@ onBeforeUnmount(() => {
 .footer-link {
     color: rgba(255, 255, 255, 0.7);
     text-decoration: none;
+    transition: color 240ms ease;
 }
 
 .footer-link:hover,
@@ -309,9 +331,14 @@ onBeforeUnmount(() => {
 
 .footer-socials {
     display: flex;
-    flex-wrap: nowrap;
-    gap: 0.6rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     align-items: center;
+}
+
+.footer-bottom {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.16);
 }
 
 .newsletter-form .form-control {
@@ -324,9 +351,9 @@ onBeforeUnmount(() => {
 
 .social-link {
     display: inline-grid;
-    flex: 0 0 40px;
-    width: 40px;
-    height: 40px;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
     place-items: center;
     padding: 0;
     color: #fff;
@@ -334,11 +361,11 @@ onBeforeUnmount(() => {
     text-decoration: none;
     border: 1px solid rgba(255, 255, 255, 0.25);
     border-radius: 50%;
-    transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+    transition: background-color 260ms ease, border-color 260ms ease, transform 260ms var(--frontend-hover-ease, ease);
 }
 
 .social-link i {
-    font-size: 1.05rem;
+    font-size: 0.95rem;
     line-height: 1;
 }
 
@@ -363,7 +390,7 @@ onBeforeUnmount(() => {
 @media (max-width: 767.98px) {
     .footer-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 2rem 1.5rem;
+        gap: 1.5rem 1.25rem;
     }
 }
 

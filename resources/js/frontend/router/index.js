@@ -7,6 +7,8 @@ import BlogPage from '../pages/BlogPage.vue';
 import BlogDetails from '../pages/BlogDetails.vue';
 import ContactPage from '../pages/ContactPage.vue';
 import DynamicPage from '../pages/DynamicPage.vue';
+import PortfolioIndex from '../pages/PortfolioIndex.vue';
+import PortfolioShow from '../pages/PortfolioShow.vue';
 import { trackPageView } from '../analytics';
 import { loadRouteSeo } from '../siteSettings';
 
@@ -19,6 +21,9 @@ const router = createRouter({
         { path: '/gallery', name: 'gallery', component: GalleryPage },
         { path: '/blog', name: 'blog', component: BlogPage },
         { path: '/blog/:slug', name: 'blog-details', component: BlogDetails },
+        { path: '/portfolio', name: 'portfolio', component: PortfolioIndex },
+        { path: '/portfolio/category/:slug', name: 'portfolio-category', component: PortfolioIndex },
+        { path: '/portfolio/:slug', name: 'portfolio-show', component: PortfolioShow },
         { path: '/contact', name: 'contact', component: ContactPage },
         { path: '/:slug', name: 'dynamic-page', component: DynamicPage },
     ],

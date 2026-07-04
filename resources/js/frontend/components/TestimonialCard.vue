@@ -28,21 +28,25 @@ const initial = computed(() => displayName.value.trim().charAt(0).toUpperCase() 
 </script>
 
 <template>
-    <figure class="card h-100 border-0 shadow-sm mb-0">
-        <div class="card-body p-4 p-md-5 text-center">
-            <div class="d-flex justify-content-center mb-4">
+    <figure class="testimonial-card polish-card card h-100 border-0 shadow-sm mb-0">
+        <div class="card-body p-4 text-center">
+            <div class="d-flex justify-content-center mb-3">
                 <img
                     v-if="image"
                     :src="image"
                     class="client-image rounded-circle object-fit-cover"
                     :alt="displayName"
+                    loading="lazy"
+                    decoding="async"
+                    width="96"
+                    height="96"
                 >
                 <div v-else class="client-image client-placeholder rounded-circle" aria-hidden="true">
                     {{ initial }}
                 </div>
             </div>
 
-            <div class="text-warning fs-5 mb-3" :aria-label="`${rating} out of 5 stars`">
+            <div class="text-warning testimonial-rating mb-3" :aria-label="`${rating} out of 5 stars`">
                 <span
                     v-for="star in 5"
                     :key="star"
@@ -51,7 +55,7 @@ const initial = computed(() => displayName.value.trim().charAt(0).toUpperCase() 
                 >&#9733;</span>
             </div>
 
-            <blockquote class="blockquote fs-5 mb-4">
+            <blockquote class="testimonial-quote blockquote mb-4">
                 <span aria-hidden="true">&ldquo;</span>{{ displayReview }}<span aria-hidden="true">&rdquo;</span>
             </blockquote>
 
@@ -69,15 +73,24 @@ const initial = computed(() => displayName.value.trim().charAt(0).toUpperCase() 
 <style scoped>
 .client-image {
     display: grid;
-    width: 5rem;
-    height: 5rem;
+    width: 4.25rem;
+    height: 4.25rem;
     place-items: center;
 }
 
 .client-placeholder {
     background: rgba(var(--bs-primary-rgb), 0.1);
     color: var(--site-primary-color);
-    font-size: 1.75rem;
-    font-weight: 700;
+    font-size: 1.45rem;
+    font-weight: 600;
+}
+
+.testimonial-rating {
+    font-size: 1rem;
+}
+
+.testimonial-quote {
+    font-size: 1rem;
+    line-height: 1.6;
 }
 </style>

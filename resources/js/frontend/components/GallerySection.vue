@@ -61,7 +61,7 @@ onBeforeUnmount(() => {
 <template>
     <section class="section-padding">
         <div class="container">
-            <div class="text-center mb-5">
+            <div class="text-center mb-5 animate-on-scroll fade-up">
                 <p class="text-primary text-uppercase fw-semibold mb-2">Gallery</p>
                 <h1 class="display-5 fw-bold">A glimpse at the work</h1>
             </div>
@@ -74,11 +74,11 @@ onBeforeUnmount(() => {
                 message="Please check back soon for new work and updates."
             />
 
-            <div v-else class="row g-4">
+            <div v-else class="row g-4 stagger-parent">
                 <div
-                    v-for="item in galleryItems"
+                    v-for="(item, index) in galleryItems"
                     :key="item.id"
-                    class="col-sm-6 col-lg-4"
+                    class="col-sm-6 col-lg-4 animate-on-scroll fade-up stagger-item"
                 >
                     <button
                         class="gallery-card card h-100 w-100 overflow-hidden border-0 p-0 text-start shadow-sm"
@@ -90,7 +90,11 @@ onBeforeUnmount(() => {
                             :src="item.image_url"
                             class="card-img-top gallery-image"
                             :alt="item.alt_text || item.title"
-                            loading="lazy"
+                            :loading="index < 6 ? 'eager' : 'lazy'"
+                            :fetchpriority="index === 0 ? 'high' : 'auto'"
+                            decoding="async"
+                            width="640"
+                            height="416"
                         >
                         <span class="card-body d-block">
                             <small v-if="item.category" class="text-primary text-uppercase fw-semibold">
@@ -149,13 +153,13 @@ onBeforeUnmount(() => {
 .gallery-card {
     appearance: none;
     color: inherit;
-    transition: transform 180ms ease, box-shadow 180ms ease;
+    transition: transform 300ms var(--frontend-hover-ease, ease), box-shadow 300ms var(--frontend-hover-ease, ease);
 }
 
 .gallery-card:hover,
 .gallery-card:focus-visible {
     transform: translateY(-0.25rem);
-    box-shadow: 0 1rem 2rem rgba(13, 27, 42, 0.14) !important;
+    box-shadow: 0 0.75rem 1.6rem rgba(13, 27, 42, 0.12) !important;
 }
 
 .gallery-card:focus-visible {
@@ -164,7 +168,9 @@ onBeforeUnmount(() => {
 }
 
 .gallery-image {
-    height: 16rem;
+    width: 100%;
+    height: 13rem;
+    aspect-ratio: 16 / 10;
     object-fit: cover;
 }
 

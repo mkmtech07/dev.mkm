@@ -125,9 +125,21 @@
                         </div>
 
                         <input name="status" type="hidden" value="0">
-                        <div class="form-check form-switch">
+                        <div class="form-check form-switch mb-2">
                             <input class="form-check-input" id="item_status" name="status" type="checkbox" value="1" @checked(old('status', $menuItem->status ?? true))>
                             <label class="form-check-label" for="item_status">Active</label>
+                        </div>
+
+                        <input name="show_in_header" type="hidden" value="0">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" id="show_in_header" name="show_in_header" type="checkbox" value="1" @checked(old('show_in_header', $menuItem->show_in_header ?? true))>
+                            <label class="form-check-label" for="show_in_header">Show in public header</label>
+                        </div>
+
+                        <input name="show_in_footer" type="hidden" value="0">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" id="show_in_footer" name="show_in_footer" type="checkbox" value="1" @checked(old('show_in_footer', $menuItem->show_in_footer ?? false))>
+                            <label class="form-check-label" for="show_in_footer">Show in public footer</label>
                         </div>
                     </div>
                     <div class="card-footer bg-white d-flex gap-2 py-3">
@@ -161,6 +173,7 @@
                             <tr>
                                 <th scope="col">Item</th>
                                 <th scope="col">Type / Parent</th>
+                                <th scope="col">Visibility</th>
                                 <th scope="col">Order</th>
                                 <th scope="col">Status</th>
                                 <th class="text-end" scope="col">Actions</th>
@@ -184,6 +197,12 @@
                                         <span class="badge text-bg-light">{{ str($menuItemRow->type)->replace('_', ' ')->title() }}</span>
                                         <div class="small text-secondary mt-1">{{ $menuItemRow->parent?->title ?: 'Top level' }}</div>
                                     </td>
+                                    <td>
+                                        <div class="d-flex flex-wrap gap-1">
+                                            <span class="badge {{ $menuItemRow->show_in_header ? 'text-bg-primary' : 'text-bg-light' }}">Header</span>
+                                            <span class="badge {{ $menuItemRow->show_in_footer ? 'text-bg-primary' : 'text-bg-light' }}">Footer</span>
+                                        </div>
+                                    </td>
                                     <td>{{ $menuItemRow->sort_order }}</td>
                                     <td>
                                         <form method="POST" action="{{ route('admin.menus.items.toggle-status', [$menu, $menuItemRow]) }}">
@@ -205,7 +224,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="py-5 text-center text-secondary" colspan="5">
+                                    <td class="py-5 text-center text-secondary" colspan="6">
                                         {{ $search !== '' ? 'No menu items match your search.' : 'No items have been added to this menu yet.' }}
                                     </td>
                                 </tr>

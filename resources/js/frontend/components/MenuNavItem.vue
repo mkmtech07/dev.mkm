@@ -16,12 +16,26 @@ const props = defineProps({
 
 const children = computed(() => Array.isArray(props.item.children) ? props.item.children : []);
 const hasChildren = computed(() => children.value.length > 0);
+const normalizedTitle = computed(() => String(props.item.title || '').trim().toLowerCase());
+const normalizedUrl = computed(() => {
+    const url = String(props.item.url || '').trim();
+
+    return url === '/' ? url : url.replace(/\/+$/, '');
+});
 const isInternal = computed(() => (
     typeof props.item.url === 'string'
     && props.item.url.startsWith('/')
     && ! props.item.url.startsWith('//')
 ));
-const linkClass = computed(() => props.root ? 'nav-link' : 'dropdown-item');
+const isRootCta = computed(() => props.root && (
+    normalizedUrl.value === '/book-demo'
+    || /book\s*demo|request\s*demo|free\s*demo/.test(normalizedTitle.value)
+));
+const linkClass = computed(() => ({
+    'nav-link': props.root,
+    'dropdown-item': !props.root,
+    'nav-cta-link': isRootCta.value,
+}));
 </script>
 
 <template>

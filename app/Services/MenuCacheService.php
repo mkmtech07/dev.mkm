@@ -45,6 +45,8 @@ class MenuCacheService
 
         $items = $menu->items()
             ->active()
+            ->when($location === 'header', fn ($query) => $query->visibleInHeader())
+            ->when($location === 'footer', fn ($query) => $query->visibleInFooter())
             ->with([
                 'page:id,title,slug,status',
                 'blog:id,title,slug,status,publish_at',

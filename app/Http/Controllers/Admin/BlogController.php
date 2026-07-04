@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\BlogRequest;
 use App\Models\Blog;
 use App\Models\BlogCategory;
+use App\Services\RedirectService;
 use App\Support\MediaPicker;
 use App\Support\PublicImage;
 use Illuminate\Http\RedirectResponse;
@@ -92,6 +93,7 @@ class BlogController extends Controller
     {
         $fields = ['featured_image', 'og_image'];
         $data = $request->safe()->except([...$fields, ...MediaPicker::fieldInputs($fields)]);
+        $oldSlug = $blog->slug;
         $newImages = [];
         $oldImages = [];
 
@@ -113,6 +115,14 @@ class BlogController extends Controller
             }
 
             $blog->update($data);
+            if ($oldSlug !== $blog->slug) {
+                app(RedirectService::class)->createFromSlugChange(
+                    '/blog/'.$oldSlug,
+                    '/blog/'.$blog->slug,
+                    'blog_slug_change',
+                    $request->user(),
+                );
+            }
         } catch (Throwable $exception) {
             foreach ($newImages as $image) {
                 PublicImage::delete($image);

@@ -5,9 +5,12 @@ namespace App\Services;
 use App\Models\ActivityLog;
 use App\Models\AdminNotification;
 use App\Models\Blog;
+use App\Models\BrokenLink;
 use App\Models\ClientProject;
+use App\Models\ClientHandoverNote;
 use App\Models\ClientRequirement;
 use App\Models\ContactMessage;
+use App\Models\CustomErrorPage;
 use App\Models\Gallery;
 use App\Models\Lead;
 use App\Models\MaintenanceLog;
@@ -17,6 +20,7 @@ use App\Models\PageView;
 use App\Models\Portfolio;
 use App\Models\Proposal;
 use App\Models\QaChecklistRun;
+use App\Models\Redirect;
 use App\Models\Service;
 use App\Models\ServicePackage;
 use App\Models\Tenant;
@@ -46,10 +50,13 @@ class DashboardStatsService
             ...$this->getProposalStats($user),
             ...$this->getClientRequirementStats($user),
             ...$this->getClientProjectStats($user),
+            ...$this->getClientHandoverStats($user),
             ...$this->getQaStats($user),
             ...$this->getPortfolioStats($user),
             ...$this->getServicePackageStats($user),
             ...$this->getMaintenanceToolStats($user),
+            ...$this->getCustomErrorPageStats($user),
+            ...$this->getRedirectStats($user),
             ...$this->getAnalyticsStats($user),
             ...$this->getTenantStats($user),
             ...$this->getSubscriptionStats($user),
@@ -230,6 +237,26 @@ class DashboardStatsService
     /**
      * @return array<int, array<string, mixed>>
      */
+    public function getClientHandoverStats(?User $user = null): array
+    {
+        if (! $this->can($user, 'client_handover_notes.view') || ! $this->modelReady(ClientHandoverNote::class)) {
+            return [];
+        }
+
+        $draft = $this->safeCount(ClientHandoverNote::class, fn (Builder $query) => $query->where('status', 'draft'));
+        $ready = $this->safeCount(ClientHandoverNote::class, fn (Builder $query) => $query->where('status', 'ready'));
+        $delivered = $this->safeCount(ClientHandoverNote::class, fn (Builder $query) => $query->where('status', 'delivered'));
+        $accepted = $this->safeCount(ClientHandoverNote::class, fn (Builder $query) => $query->where('status', 'accepted'));
+
+        return [
+            $this->card('Draft Handovers', $this->formatCount($draft), $ready.' ready for delivery', 'bi-file-earmark-text', $draft > 0 ? 'warning' : 'secondary', 'Client Handover Notes', 'admin.client-handover-notes.index'),
+            $this->card('Delivered Handovers', $this->formatCount($delivered), $accepted.' accepted by client(s)', 'bi-file-earmark-check', $accepted > 0 ? 'success' : 'primary', 'Client Handover Notes', 'admin.client-handover-notes.index'),
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     public function getQaStats(?User $user = null): array
     {
         if (! $this->can($user, 'qa_runs.view') || ! $this->modelReady(QaChecklistRun::class)) {
@@ -395,6 +422,85 @@ class DashboardStatsService
     }
 
     /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getCustomErrorPageStats(?User $user = null): array
+    {
+        if (! $this->can($user, 'custom_error_pages.view') || ! $this->tableExists('custom_error_pages')) {
+            return [];
+        }
+
+        $active = $this->safeCount(CustomErrorPage::class, fn (Builder $query) => $query->where('status', true));
+        $existing = CustomErrorPage::query()
+            ->whereIn('error_code', CustomErrorPage::REQUIRED_CODES)
+            ->pluck('error_code')
+            ->all();
+        $missing = array_values(array_diff(CustomErrorPage::REQUIRED_CODES, $existing));
+
+        return [
+            $this->card(
+                'Custom Error Pages',
+                $this->formatCount($active).'/'.count(CustomErrorPage::REQUIRED_CODES),
+                $missing === [] ? 'Required error pages ready' : count($missing).' required page(s) missing',
+                'bi-file-earmark-break',
+                $missing === [] ? 'success' : 'warning',
+                'Custom Error Pages',
+                'admin.custom-error-pages.index',
+            ),
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getRedirectStats(?User $user = null): array
+    {
+        $stats = [];
+
+        if ($this->can($user, 'redirects.view') && $this->modelReady(Redirect::class)) {
+            $active = $this->safeCount(Redirect::class, fn (Builder $query) => $query->where('is_active', true));
+            $hits = $this->safeSum(Redirect::class, 'hits_count');
+
+            $stats[] = $this->card(
+                'Active Redirects',
+                $this->formatCount($active),
+                $this->formatCount((int) $hits).' total redirect hit(s)',
+                'bi-link-45deg',
+                'primary',
+                'Redirects',
+                'admin.redirects.index',
+            );
+        }
+
+        if ($this->can($user, 'broken_links.view') && $this->modelReady(BrokenLink::class)) {
+            $open = $this->safeCount(BrokenLink::class, fn (Builder $query) => $query->where('status', BrokenLink::STATUS_OPEN));
+            $top = null;
+
+            try {
+                $top = BrokenLink::query()
+                    ->where('status', BrokenLink::STATUS_OPEN)
+                    ->orderByDesc('hits_count')
+                    ->orderByDesc('last_seen_at')
+                    ->first();
+            } catch (Throwable) {
+                $top = null;
+            }
+
+            $stats[] = $this->card(
+                'Open Broken Links',
+                $this->formatCount($open),
+                $top ? str($top->path)->limit(45)->toString().' ('.$top->hits_count.' hit'.($top->hits_count === 1 ? '' : 's').')' : 'No open broken links',
+                'bi-exclamation-triangle',
+                $open > 0 ? 'warning' : 'success',
+                'Broken Links',
+                'admin.broken-links.index',
+            );
+        }
+
+        return $stats;
+    }
+
+    /**
      * @return array{card: array<string, mixed>|null, warnings: array<int, array<string, mixed>>}
      */
     public function getSystemHealthSummary(?User $user = null): array
@@ -499,6 +605,17 @@ class DashboardStatsService
                 'badgeClass' => $project->stageBadgeClass(),
                 'url' => $this->routeExists('admin.client-projects.show') ? route('admin.client-projects.show', $project) : null,
                 'time' => $project->updated_at?->diffForHumans(),
+            ]));
+        }
+
+        if ($this->can($user, 'client_handover_notes.view') && $this->modelReady(ClientHandoverNote::class)) {
+            $sections[] = $this->section('Recent Handover Notes', 'bi-file-earmark-check', 'admin.client-handover-notes.index', 'No handover notes found.', $this->safeLatest(ClientHandoverNote::class, 5, null, fn (ClientHandoverNote $note) => [
+                'title' => $note->handover_no ?: $note->project_title,
+                'meta' => $note->client_name.' - '.$note->project_title,
+                'badge' => ClientHandoverNote::label($note->status),
+                'badgeClass' => $note->statusBadgeClass(),
+                'url' => $this->routeExists('admin.client-handover-notes.show') ? route('admin.client-handover-notes.show', $note) : null,
+                'time' => $note->updated_at?->diffForHumans(),
             ]));
         }
 
@@ -763,6 +880,7 @@ class DashboardStatsService
             ['Create Proposal', 'proposals.create', 'admin.proposals.create', 'bi-file-earmark-plus', 'success'],
             ['Create Requirement', 'client_requirements.create', 'admin.client-requirements.create', 'bi-clipboard-plus', 'info'],
             ['Create Project', 'client_projects.create', 'admin.client-projects.create', 'bi-kanban', 'primary'],
+            ['Create Handover', 'client_handover_notes.create', 'admin.client-handover-notes.create', 'bi-file-earmark-check', 'success'],
             ['Create QA Run', 'qa_runs.create', 'admin.qa-checklist-runs.create', 'bi-ui-checks-grid', 'warning'],
             ['Add Portfolio', 'portfolios.create', 'admin.portfolios.create', 'bi-kanban', 'success'],
             ['Add Package', 'service_packages.create', 'admin.service-packages.create', 'bi-box-seam', 'info'],
@@ -770,6 +888,10 @@ class DashboardStatsService
             ['Run Backup', 'backups.create', 'admin.backups.create', 'bi-database-add', 'secondary'],
             ['View Health Check', 'system_health.view', 'admin.system-health.dashboard', 'bi-shield-check', 'success'],
             ['Cache Tools', 'maintenance_tools.view', 'admin.maintenance-tools.index', 'bi-speedometer2', 'warning'],
+            ['Error Pages', 'custom_error_pages.view', 'admin.custom-error-pages.index', 'bi-file-earmark-break', 'secondary'],
+            ['Create Redirect', 'redirects.create', 'admin.redirects.create', 'bi-link-45deg', 'primary'],
+            ['Broken Links', 'broken_links.view', 'admin.broken-links.index', 'bi-exclamation-triangle', 'warning'],
+            ['Help Docs', 'admin_help.view', 'admin.help.index', 'bi-question-circle', 'info'],
             ['Demo Setup', 'demo_setup.view', 'admin.demo-setup.index', 'bi-magic', 'info'],
         ];
 
@@ -819,9 +941,13 @@ class DashboardStatsService
             'Newsletter' => ['newsletter.view', 'newsletter_subscribers'],
             'Client Requirements' => ['client_requirements.view', 'client_requirements'],
             'Project Delivery' => ['client_projects.view', 'client_projects'],
+            'Client Handover Notes' => ['client_handover_notes.view', 'client_handover_notes'],
             'QA Runs' => ['qa_runs.view', 'qa_checklist_runs'],
             'Portfolio' => ['portfolios.view', 'portfolios'],
             'Maintenance Tools' => ['maintenance_tools.view', 'maintenance_logs'],
+            'Custom Error Pages' => ['custom_error_pages.view', 'custom_error_pages'],
+            'Redirects' => ['redirects.view', 'redirects'],
+            'Broken Links' => ['broken_links.view', 'broken_links'],
             'Activity Logs' => ['activity_logs.view', 'activity_logs'],
         ];
 

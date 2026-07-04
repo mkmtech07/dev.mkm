@@ -16,15 +16,21 @@ const defaultContent = {
     team_members: 24,
 };
 
-const about = ref(defaultContent);
+const about = ref(null);
 let requestController = null;
 
-const statistics = computed(() => [
-    { label: 'Years of experience', value: about.value.years_of_experience, suffix: '+' },
-    { label: 'Projects completed', value: about.value.projects_completed, suffix: '+' },
-    { label: 'Clients served', value: about.value.clients_served, suffix: '+' },
-    { label: 'Team members', value: about.value.team_members, suffix: '' },
-].filter((statistic) => statistic.value !== null && statistic.value !== undefined && statistic.value !== ''));
+const statistics = computed(() => {
+    if (! about.value) {
+        return [];
+    }
+
+    return [
+        { label: 'Years of experience', value: about.value.years_of_experience, suffix: '+' },
+        { label: 'Projects completed', value: about.value.projects_completed, suffix: '+' },
+        { label: 'Clients served', value: about.value.clients_served, suffix: '+' },
+        { label: 'Team members', value: about.value.team_members, suffix: '' },
+    ].filter((statistic) => statistic.value !== null && statistic.value !== undefined && statistic.value !== '');
+});
 
 const loadAboutSection = async () => {
     requestController = new AbortController();
@@ -53,40 +59,49 @@ onBeforeUnmount(() => requestController?.abort());
 </script>
 
 <template>
-    <section class="section-padding bg-white">
+    <section v-if="about" class="section-padding bg-white">
         <div class="container">
-            <div class="row align-items-center g-5">
-                <div class="col-lg-6">
+            <div class="row align-items-center g-4 g-lg-5">
+                <div class="col-lg-6 animate-on-scroll slide-right">
                     <img
                         v-if="about.image_url"
                         :src="about.image_url"
-                        class="about-image rounded-4 shadow-sm"
+                        class="about-image shadow-sm"
                         :alt="about.title"
+                        loading="eager"
+                        fetchpriority="high"
+                        decoding="async"
+                        width="960"
+                        height="720"
                     >
-                    <div v-else class="about-image-placeholder rounded-4 shadow-sm" aria-hidden="true">
+                    <div v-else class="about-image-placeholder shadow-sm" aria-hidden="true">
                         <span class="display-4 fw-bold">About</span>
                     </div>
                 </div>
 
-                <div class="col-lg-6">
+                <div class="col-lg-6 animate-on-scroll fade-up">
                     <p class="text-primary text-uppercase fw-semibold mb-2">About us</p>
                     <h1 class="display-5 fw-bold mb-3">{{ about.title }}</h1>
                     <p v-if="about.subtitle" class="lead text-secondary">{{ about.subtitle }}</p>
-                    <p class="about-description text-secondary fs-5 mb-0">{{ about.description }}</p>
+                    <p class="about-description text-secondary fs-6 mb-0">{{ about.description }}</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <section v-if="statistics.length" class="py-5 bg-light border-top border-bottom">
+    <section v-if="statistics.length" class="py-4 bg-light border-top border-bottom">
         <div class="container">
-            <div class="row g-4 justify-content-center text-center">
+            <div class="row g-4 justify-content-center text-center stagger-parent">
                 <div
                     v-for="statistic in statistics"
                     :key="statistic.label"
-                    class="col-6 col-lg-3"
+                    class="col-6 col-lg-3 animate-on-scroll scale-in stagger-item"
                 >
-                    <div class="display-6 fw-bold text-primary">
+                    <div
+                        class="counter-value display-6 fw-bold text-primary"
+                        :data-counter-value="Number(statistic.value) || 0"
+                        :data-counter-suffix="statistic.suffix"
+                    >
                         {{ statistic.value }}{{ statistic.suffix }}
                     </div>
                     <div class="text-secondary">{{ statistic.label }}</div>
@@ -95,15 +110,15 @@ onBeforeUnmount(() => requestController?.abort());
         </div>
     </section>
 
-    <section v-if="about.mission || about.vision" class="section-padding">
+    <section v-if="about && (about.mission || about.vision)" class="section-padding">
         <div class="container">
-            <div class="row g-4 justify-content-center">
-                <div v-if="about.mission" class="col-md-6">
+            <div class="row g-4 justify-content-center stagger-parent">
+                <div v-if="about.mission" class="col-md-6 animate-on-scroll fade-up stagger-item">
                     <BaseCard title="Our mission">
                         <p class="about-description text-secondary mb-0">{{ about.mission }}</p>
                     </BaseCard>
                 </div>
-                <div v-if="about.vision" class="col-md-6">
+                <div v-if="about.vision" class="col-md-6 animate-on-scroll fade-up stagger-item">
                     <BaseCard title="Our vision">
                         <p class="about-description text-secondary mb-0">{{ about.vision }}</p>
                     </BaseCard>
@@ -117,7 +132,8 @@ onBeforeUnmount(() => requestController?.abort());
 .about-image,
 .about-image-placeholder {
     width: 100%;
-    min-height: 28rem;
+    height: clamp(17rem, 34vw, 24rem);
+    border-radius: 0.5rem;
 }
 
 .about-image {
@@ -133,13 +149,14 @@ onBeforeUnmount(() => requestController?.abort());
 }
 
 .about-description {
+    line-height: 1.62;
     white-space: pre-line;
 }
 
 @media (max-width: 767.98px) {
     .about-image,
     .about-image-placeholder {
-        min-height: 20rem;
+        height: 17rem;
     }
 }
 </style>

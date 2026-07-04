@@ -120,13 +120,13 @@ onBeforeUnmount(() => requestController?.abort());
     <div>
         <section class="portfolio-hero section-padding bg-white border-bottom">
             <div class="container">
-                <div class="row align-items-center g-5">
-                    <div class="col-lg-7">
+                <div class="row align-items-center g-4 g-lg-5">
+                    <div class="col-lg-7 animate-on-scroll fade-up">
                         <p class="text-primary text-uppercase fw-semibold mb-2">Client work</p>
                         <h1 class="display-4 fw-bold mb-3">{{ pageTitle }}</h1>
                         <p class="lead text-secondary mb-0">{{ pageDescription }}</p>
                     </div>
-                    <div class="col-lg-5">
+                    <div class="col-lg-5 animate-on-scroll scale-in">
                         <div class="portfolio-hero-panel shadow-sm">
                             <div class="d-flex justify-content-between align-items-center gap-3 mb-4">
                                 <span class="text-uppercase small fw-semibold text-secondary">Published work</span>
@@ -154,7 +154,7 @@ onBeforeUnmount(() => requestController?.abort());
 
         <section class="section-padding">
             <div class="container">
-                <form class="row g-3 align-items-end mb-4" @submit.prevent="applyFilters">
+                <form class="portfolio-filter row g-3 align-items-end mb-4 animate-on-scroll fade-up" @submit.prevent="applyFilters">
                     <div class="col-lg-5">
                         <label class="form-label" for="portfolio-search">Search work</label>
                         <input
@@ -188,7 +188,7 @@ onBeforeUnmount(() => requestController?.abort());
                     </div>
                 </form>
 
-                <div v-if="categories.length" class="d-flex flex-wrap gap-2 mb-5">
+                <div v-if="categories.length" class="portfolio-category-pills d-flex flex-wrap gap-2 mb-5 animate-on-scroll fade-up">
                     <button
                         class="btn btn-sm"
                         :class="selectedCategory === '' ? 'btn-primary' : 'btn-outline-primary'"
@@ -218,21 +218,21 @@ onBeforeUnmount(() => requestController?.abort());
 
                 <template v-else>
                     <section v-if="featuredPortfolios.length && !selectedCategory && !searchInput && !selectedProjectType" class="mb-5 pb-lg-4" aria-labelledby="featured-portfolios-title">
-                        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4">
+                        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4 animate-on-scroll fade-up">
                             <div>
                                 <p class="text-primary text-uppercase fw-semibold mb-1">Selected launches</p>
                                 <h2 id="featured-portfolios-title" class="display-6 fw-bold mb-0">Featured case studies</h2>
                             </div>
                         </div>
-                        <div class="row g-4">
-                            <div v-for="portfolio in featuredPortfolios.slice(0, 3)" :key="`featured-${portfolio.id}`" class="col-md-6 col-xl-4">
-                                <PortfolioCard :portfolio="portfolio" />
+                        <div class="row g-4 stagger-parent">
+                            <div v-for="(portfolio, index) in featuredPortfolios.slice(0, 3)" :key="`featured-${portfolio.id}`" class="col-md-6 col-xl-4 animate-on-scroll fade-up stagger-item">
+                                <PortfolioCard :portfolio="portfolio" :image-loading="index < 3 ? 'eager' : 'lazy'" :image-fetch-priority="index === 0 ? 'high' : 'auto'" />
                             </div>
                         </div>
                     </section>
 
                     <section aria-labelledby="portfolio-list-title">
-                        <div class="d-flex align-items-end justify-content-between gap-3 mb-4">
+                        <div class="d-flex align-items-end justify-content-between gap-3 mb-4 animate-on-scroll fade-up">
                             <div>
                                 <p class="text-primary text-uppercase fw-semibold mb-1">All work</p>
                                 <h2 id="portfolio-list-title" class="display-6 fw-bold mb-0">Case studies</h2>
@@ -240,9 +240,9 @@ onBeforeUnmount(() => requestController?.abort());
                             <span v-if="pagination.total" class="text-secondary">{{ pagination.total }} items</span>
                         </div>
 
-                        <div v-if="portfolios.length" class="row g-4">
-                            <div v-for="portfolio in portfolios" :key="portfolio.id" class="col-md-6 col-xl-4">
-                                <PortfolioCard :portfolio="portfolio" />
+                        <div v-if="portfolios.length" class="row g-4 stagger-parent">
+                            <div v-for="(portfolio, index) in portfolios" :key="portfolio.id" class="col-md-6 col-xl-4 animate-on-scroll fade-up stagger-item">
+                                <PortfolioCard :portfolio="portfolio" :image-loading="index < 3 ? 'eager' : 'lazy'" :image-fetch-priority="index === 0 ? 'high' : 'auto'" />
                             </div>
                         </div>
 
@@ -288,10 +288,40 @@ onBeforeUnmount(() => requestController?.abort());
 }
 
 .portfolio-hero-panel {
-    padding: 2rem;
+    padding: 1.5rem;
 }
 
 .portfolio-stat {
-    padding: 1rem;
+    padding: 0.85rem;
+}
+
+.portfolio-filter {
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 0.5rem;
+    background: #fff;
+    box-shadow: 0 0.45rem 1rem rgba(15, 23, 42, 0.06);
+    padding: 0.85rem;
+}
+
+.portfolio-filter .form-control-lg,
+.portfolio-filter .form-select-lg {
+    min-height: 2.75rem;
+    padding: 0.55rem 0.8rem;
+    font-size: 1rem;
+}
+
+.portfolio-category-pills .btn {
+    white-space: normal;
+}
+
+@media (max-width: 575.98px) {
+    .portfolio-hero-panel {
+        padding: 1.25rem;
+    }
+
+    .portfolio-filter .col-auto,
+    .portfolio-filter .btn {
+        width: 100%;
+    }
 }
 </style>

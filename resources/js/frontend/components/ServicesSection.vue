@@ -47,9 +47,14 @@ const fallbackServices = [
 ];
 
 const services = ref([]);
+const servicesLoaded = ref(false);
 let requestController = null;
 
 const displayedServices = computed(() => {
+    if (! servicesLoaded.value) {
+        return [];
+    }
+
     const source = services.value.length > 0 ? services.value : fallbackServices;
 
     return source.map((service, index) => ({
@@ -80,6 +85,8 @@ const loadServices = async () => {
         if (error.name !== 'AbortError') {
             services.value = [];
         }
+    } finally {
+        servicesLoaded.value = true;
     }
 };
 
@@ -91,20 +98,24 @@ onBeforeUnmount(() => requestController?.abort());
     <section class="section-padding">
         <div class="container">
             <BaseSectionTitle
-                class="services-title text-center mx-auto mb-5"
+                class="services-title text-center mx-auto mb-5 animate-on-scroll fade-up"
                 :eyebrow="eyebrow"
                 :title="title"
                 :description="description"
                 :heading-tag="headingTag"
             />
 
-            <div class="row g-4 justify-content-center">
+            <div class="row g-4 justify-content-center stagger-parent">
                 <div
-                    v-for="service in displayedServices"
+                    v-for="(service, index) in displayedServices"
                     :key="service.id"
-                    class="col-md-6 col-lg-4"
+                    class="col-md-6 col-lg-4 animate-on-scroll fade-up stagger-item"
                 >
-                    <ServiceCard v-bind="service" />
+                    <ServiceCard
+                        v-bind="service"
+                        :image-loading="index < 3 ? 'eager' : 'lazy'"
+                        :image-fetch-priority="index === 0 ? 'high' : 'auto'"
+                    />
                 </div>
             </div>
         </div>

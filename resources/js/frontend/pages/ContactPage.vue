@@ -97,15 +97,17 @@ const submit = async () => {
 </script>
 
 <template>
-    <section class="section-padding">
+    <section class="contact-page section-padding">
         <div class="container">
-            <div class="row g-5">
-                <div class="col-lg-5">
-                    <p class="text-primary text-uppercase fw-semibold">Contact</p>
-                    <h1 class="display-5 fw-bold">Let's talk about what you need</h1>
-                    <p class="lead text-secondary">Tell us a little about your business and we'll get back to you soon.</p>
+            <div class="row g-4 g-lg-5">
+                <div class="col-lg-5 stagger-parent">
+                    <div class="animate-on-scroll fade-up stagger-item">
+                        <p class="text-primary text-uppercase fw-semibold">Contact</p>
+                        <h1 class="display-5 fw-bold">Let's talk about what you need</h1>
+                        <p class="lead text-secondary">Tell us a little about your business and we'll get back to you soon.</p>
+                    </div>
 
-                    <div v-if="hasContactDetails" class="contact-details card border-0 shadow-sm mt-4">
+                    <div v-if="hasContactDetails" class="contact-details polish-card card border-0 shadow-sm mt-4 animate-on-scroll fade-up stagger-item">
                         <div class="card-body p-4">
                             <h2 class="h5 mb-3">Contact information</h2>
                             <dl class="mb-0">
@@ -129,10 +131,10 @@ const submit = async () => {
                         </div>
                     </div>
                 </div>
-                <div class="col-lg-7">
+                <div class="col-lg-7 animate-on-scroll fade-up">
                     <form
                         ref="formElement"
-                        class="card border-0 shadow-sm needs-validation"
+                        class="contact-form-card polish-card card border-0 shadow-sm needs-validation"
                         :class="{ 'was-validated': validated }"
                         novalidate
                         @submit.prevent="submit"
@@ -231,7 +233,7 @@ const submit = async () => {
                 </div>
             </div>
 
-            <div v-if="mapUrl" class="map-wrapper ratio ratio-21x9 rounded-3 overflow-hidden shadow-sm mt-5">
+            <div v-if="mapUrl" class="map-wrapper ratio ratio-21x9 overflow-hidden shadow-sm mt-5 animate-on-scroll fade-in">
                 <iframe
                     :src="mapUrl"
                     title="Our location on Google Maps"
@@ -260,10 +262,17 @@ const submit = async () => {
 
 .map-wrapper {
     background: #e9ecef;
-    min-height: 20rem;
+    border-radius: 0.5rem;
+    min-height: 17rem;
 }
 
 .map-wrapper iframe {
     border: 0;
+}
+
+@media (max-width: 767.98px) {
+    .contact-page {
+        text-align: left;
+    }
 }
 </style>

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\FollowUpMessageTemplate;
 use App\Models\ClientProject;
+use App\Models\ClientHandoverNote;
 use App\Models\ClientRequirement;
 use App\Models\Lead;
 use App\Models\Proposal;
@@ -132,6 +133,11 @@ class FollowUpMessageTemplateService
             'proposal_validity_date' => 'Proposal validity date',
             'requirement_link' => 'Client requirement collection form link',
             'project_no' => 'Project delivery tracker number',
+            'handover_no' => 'Handover note number',
+            'handover_link' => 'Secure handover note public link',
+            'website_url' => 'Delivered website URL',
+            'admin_url' => 'Delivered admin URL',
+            'support_end_date' => 'Support period end date',
             'project_title' => 'Project title',
             'project_stage' => 'Current project delivery stage',
             'demo_url' => 'Project demo URL',
@@ -172,6 +178,11 @@ class FollowUpMessageTemplateService
             'proposal_validity_date' => '',
             'requirement_link' => '',
             'project_no' => '',
+            'handover_no' => '',
+            'handover_link' => '',
+            'website_url' => '',
+            'admin_url' => '',
+            'support_end_date' => '',
             'project_title' => '',
             'project_stage' => '',
             'demo_url' => '',
@@ -209,6 +220,11 @@ class FollowUpMessageTemplateService
             'proposal_validity_date' => now()->addDays(15)->format('d M Y'),
             'requirement_link' => url('/client-requirement/sample-token'),
             'project_no' => 'PRJ-202607-0001',
+            'handover_no' => 'HND-202607-0001',
+            'handover_link' => url('/handover/HND-202607-0001/sample-token'),
+            'website_url' => 'https://sharma-traders.example.com',
+            'admin_url' => 'https://sharma-traders.example.com/admin',
+            'support_end_date' => now()->addMonth()->format('d M Y'),
             'project_title' => 'Business Website Delivery',
             'project_stage' => 'Demo Sent',
             'demo_url' => url('/demo/sharma-traders'),
@@ -239,6 +255,7 @@ class FollowUpMessageTemplateService
             'requirement' => $lead->package?->name ?: ($lead->service?->title ?: ($lead->subject ?: '')),
             'requirement_link' => $this->latestRequirementLink(['lead_id' => $lead->id]),
             ...$this->latestProjectData(['lead_id' => $lead->id]),
+            ...$this->latestHandoverData(['client_email' => $lead->email]),
         ];
     }
 
@@ -266,6 +283,29 @@ class FollowUpMessageTemplateService
             'proposal_validity_date' => $proposal->validity_date?->format('d M Y') ?: '',
             'requirement_link' => $this->latestRequirementLink(['proposal_id' => $proposal->id]),
             ...$this->latestProjectData(['proposal_id' => $proposal->id]),
+            ...$this->latestHandoverData(['proposal_id' => $proposal->id]),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getTemplateDataFromHandover(ClientHandoverNote $note): array
+    {
+        return [
+            ...$this->defaultData(),
+            'client_name' => $note->client_name ?: '',
+            'business_name' => $note->client_business_name ?: '',
+            'client_phone' => $note->client_phone ?: '',
+            'client_email' => $note->client_email ?: '',
+            'business_type' => $note->project_type ?: '',
+            'requirement' => $note->project_title ?: '',
+            'project_title' => $note->project_title ?: '',
+            'handover_no' => $note->handover_no ?: '',
+            'handover_link' => $note->publicUrl() ?: '',
+            'website_url' => $note->website_url ?: ($note->final_url ?: ($note->demo_url ?: '')),
+            'admin_url' => $note->admin_url ?: '',
+            'support_end_date' => $note->support_end_date?->format('d M Y') ?: '',
         ];
     }
 
@@ -344,10 +384,59 @@ class FollowUpMessageTemplateService
      * @param array<string, mixed> $where
      * @return array<string, string>
      */
+    private function latestHandoverData(array $where): array
+    {
+        $empty = [
+            'handover_no' => '',
+            'handover_link' => '',
+            'website_url' => '',
+            'admin_url' => '',
+            'support_end_date' => '',
+        ];
+
+        if (! Schema::hasTable('client_handover_notes')) {
+            return $empty;
+        }
+
+        $where = collect($where)
+            ->filter(fn ($value) => filled($value))
+            ->all();
+
+        if ($where === []) {
+            return $empty;
+        }
+
+        $note = ClientHandoverNote::withoutTenant()
+            ->where($where)
+            ->latest()
+            ->first();
+
+        if (! $note) {
+            return $empty;
+        }
+
+        return [
+            'handover_no' => $note->handover_no ?: '',
+            'handover_link' => $note->publicUrl() ?: '',
+            'website_url' => $note->website_url ?: ($note->final_url ?: ($note->demo_url ?: '')),
+            'admin_url' => $note->admin_url ?: '',
+            'support_end_date' => $note->support_end_date?->format('d M Y') ?: '',
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $where
+     * @return array<string, string>
+     */
     private function latestProjectData(array $where): array
     {
         $empty = [
             'project_no' => '',
+            'handover_no' => '',
+            'handover_link' => '',
+            'website_url' => '',
+            'admin_url' => '',
+            'support_end_date' => '',
             'project_title' => '',
             'project_stage' => '',
             'demo_url' => '',
@@ -373,6 +462,9 @@ class FollowUpMessageTemplateService
             'project_no' => $project->project_no ?: '',
             'project_title' => $project->project_title ?: '',
             'project_stage' => ClientProject::label($project->current_stage),
+            'website_url' => $project->final_url ?: ($project->demo_url ?: ''),
+            'admin_url' => $project->admin_url ?: '',
+            'support_end_date' => $project->maintenance_end_date?->format('d M Y') ?: '',
             'demo_url' => $project->demo_url ?: '',
             'final_url' => $project->final_url ?: '',
             'expected_delivery_date' => $project->expected_delivery_date?->format('d M Y') ?: '',

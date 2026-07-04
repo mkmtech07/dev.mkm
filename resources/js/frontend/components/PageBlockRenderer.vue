@@ -337,36 +337,36 @@ onBeforeUnmount(() => {
     >
         <div class="container position-relative">
             <template v-if="block.type === 'hero'">
-                <div class="row align-items-center g-5 py-lg-5">
-                    <div class="col-lg-7">
+                <div class="row align-items-center g-4 py-lg-4">
+                    <div class="col-lg-7 animate-on-scroll fade-up">
                         <p v-if="block.subtitle" class="text-uppercase fw-semibold text-info mb-2">{{ block.subtitle }}</p>
                         <h1 v-if="block.title" class="display-3 fw-bold mb-3">{{ block.title }}</h1>
                         <div v-if="block.content" class="lead block-copy mb-4" v-html="safeHtml"></div>
-                        <div v-if="hasPrimaryButton || hasSecondaryButton" class="d-flex flex-wrap gap-2">
+                        <div v-if="hasPrimaryButton || hasSecondaryButton" class="hero-actions d-flex flex-wrap gap-3">
                             <RouterLink v-if="hasPrimaryButton && isInternalUrl(block.button_url)" class="btn btn-primary btn-lg" :to="block.button_url">{{ block.button_text }}</RouterLink>
                             <a v-else-if="hasPrimaryButton" class="btn btn-primary btn-lg" :href="block.button_url">{{ block.button_text }}</a>
                             <RouterLink v-if="hasSecondaryButton && isInternalUrl(block.secondary_button_url)" class="btn btn-outline-light btn-lg" :to="block.secondary_button_url">{{ block.secondary_button_text }}</RouterLink>
                             <a v-else-if="hasSecondaryButton" class="btn btn-outline-light btn-lg" :href="block.secondary_button_url">{{ block.secondary_button_text }}</a>
                         </div>
                     </div>
-                    <div v-if="block.image" class="col-lg-5">
-                        <img class="block-feature-image rounded-4 shadow-lg" :src="block.image" :alt="block.title || 'Page block image'">
+                    <div v-if="block.image" class="col-lg-5 animate-on-scroll scale-in">
+                        <img class="block-feature-image shadow-lg" :src="block.image" :alt="block.title || 'Page block image'" loading="eager" fetchpriority="high" decoding="async" width="960" height="720">
                     </div>
                 </div>
             </template>
 
             <template v-else-if="block.type === 'cta'">
-                <div class="page-block-cta-content mx-auto">
+                <div class="page-block-cta-content mx-auto animate-on-scroll fade-up">
                     <p v-if="block.subtitle" class="text-uppercase fw-semibold opacity-75 mb-2">{{ block.subtitle }}</p>
                     <h2 v-if="block.title" class="display-5 fw-bold mb-3">{{ block.title }}</h2>
                     <div v-if="block.content" class="lead block-copy mb-4" v-html="safeHtml"></div>
-                    <div v-if="hasPrimaryButton || hasSecondaryButton" class="d-flex flex-wrap justify-content-center gap-2">
+                    <div v-if="hasPrimaryButton || hasSecondaryButton" class="cta-actions d-flex flex-wrap justify-content-center gap-3">
                         <RouterLink v-if="hasPrimaryButton && isInternalUrl(block.button_url)" class="btn btn-primary btn-lg" :to="block.button_url">{{ block.button_text }}</RouterLink>
                         <a v-else-if="hasPrimaryButton" class="btn btn-primary btn-lg" :href="block.button_url">{{ block.button_text }}</a>
                         <RouterLink v-if="hasSecondaryButton && isInternalUrl(block.secondary_button_url)" class="btn btn-outline-light btn-lg" :to="block.secondary_button_url">{{ block.secondary_button_text }}</RouterLink>
                         <a v-else-if="hasSecondaryButton" class="btn btn-outline-light btn-lg" :href="block.secondary_button_url">{{ block.secondary_button_text }}</a>
                     </div>
-                    <div v-if="block.settings?.show_contact_ctas" class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+                    <div v-if="block.settings?.show_contact_ctas" class="cta-actions d-flex flex-wrap justify-content-center gap-3 mt-3">
                         <RouterLink v-if="isInternalUrl(whatsappCtaUrl)" class="btn btn-light btn-lg" :to="whatsappCtaUrl">{{ whatsappCtaText }}</RouterLink>
                         <a v-else class="btn btn-success btn-lg" :href="whatsappCtaUrl" target="_blank" rel="noopener noreferrer">{{ whatsappCtaText }}</a>
                         <a v-if="phoneUrl" class="btn btn-outline-light btn-lg" :href="phoneUrl">Call Now</a>
@@ -376,16 +376,16 @@ onBeforeUnmount(() => {
             </template>
 
             <template v-else-if="block.type === 'text'">
-                <div class="section-heading text-center mx-auto">
+                <div class="section-heading text-center mx-auto animate-on-scroll fade-up">
                     <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                     <h2 v-if="block.title" class="display-6 fw-bold mb-3">{{ block.title }}</h2>
-                    <div v-if="block.content" class="block-copy text-body-secondary fs-5 mb-0" v-html="safeHtml"></div>
+                    <div v-if="block.content" class="block-copy text-body-secondary mb-0" v-html="safeHtml"></div>
                 </div>
             </template>
 
             <template v-else-if="block.type === 'image'">
-                <figure class="block-figure mx-auto mb-0 text-center">
-                    <img v-if="block.image" class="block-feature-image rounded-4 shadow-sm" :src="block.image" :alt="block.title || block.subtitle || 'Page block image'" loading="lazy">
+                <figure class="block-figure mx-auto mb-0 text-center animate-on-scroll scale-in">
+                    <img v-if="block.image" class="block-feature-image shadow-sm" :src="block.image" :alt="block.title || block.subtitle || 'Page block image'" loading="lazy" decoding="async" width="960" height="720">
                     <figcaption v-if="block.title || block.subtitle || block.content" class="mt-4">
                         <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                         <h2 v-if="block.title" class="h3 fw-bold mb-2">{{ block.title }}</h2>
@@ -395,14 +395,14 @@ onBeforeUnmount(() => {
             </template>
 
             <template v-else-if="block.type === 'text_image'">
-                <div class="row align-items-center g-5" :class="{ 'flex-lg-row-reverse': block.settings?.image_position === 'right' }">
-                    <div v-if="block.image" class="col-lg-6">
-                        <img class="block-feature-image rounded-4 shadow-sm" :src="block.image" :alt="block.title || 'Page block image'" loading="lazy">
+                <div class="row align-items-center g-4 g-lg-5" :class="{ 'flex-lg-row-reverse': block.settings?.image_position === 'right' }">
+                    <div v-if="block.image" class="col-lg-6 animate-on-scroll scale-in">
+                        <img class="block-feature-image shadow-sm" :src="block.image" :alt="block.title || 'Page block image'" loading="lazy" decoding="async" width="960" height="720">
                     </div>
-                    <div :class="block.image ? 'col-lg-6' : 'col-lg-9 mx-auto text-center'">
+                    <div :class="block.image ? 'col-lg-6 animate-on-scroll fade-up' : 'col-lg-9 mx-auto text-center animate-on-scroll fade-up'">
                         <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                         <h2 v-if="block.title" class="display-6 fw-bold mb-3">{{ block.title }}</h2>
-                        <div v-if="block.content" class="block-copy text-body-secondary fs-5 mb-4" v-html="safeHtml"></div>
+                        <div v-if="block.content" class="block-copy text-body-secondary mb-4" v-html="safeHtml"></div>
                         <RouterLink v-if="hasPrimaryButton && isInternalUrl(block.button_url)" class="btn btn-primary" :to="block.button_url">{{ block.button_text }}</RouterLink>
                         <a v-else-if="hasPrimaryButton" class="btn btn-primary" :href="block.button_url">{{ block.button_text }}</a>
                     </div>
@@ -410,7 +410,7 @@ onBeforeUnmount(() => {
             </template>
 
             <template v-else-if="['services', 'gallery', 'testimonials', 'faq', 'blog'].includes(block.type)">
-                <div class="section-heading text-center mx-auto mb-5">
+                <div class="section-heading text-center mx-auto mb-5 animate-on-scroll fade-up">
                     <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                     <h2 v-if="block.title" class="display-6 fw-bold mb-3">{{ block.title }}</h2>
                     <div v-if="block.content" class="block-copy text-body-secondary mb-0" v-html="safeHtml"></div>
@@ -420,8 +420,8 @@ onBeforeUnmount(() => {
                     <div class="spinner-border text-primary"></div>
                 </div>
 
-                <div v-else-if="block.type === 'services' && moduleData.length" class="row g-4 justify-content-center">
-                    <div v-for="(service, index) in moduleData" :key="service.id || service.slug || index" class="col-md-6 col-lg-4">
+                <div v-else-if="block.type === 'services' && moduleData.length" class="row g-4 justify-content-center stagger-parent">
+                    <div v-for="(service, index) in moduleData" :key="service.id || service.slug || index" class="col-md-6 col-lg-4 animate-on-scroll fade-up stagger-item">
                         <ServiceCard
                             :title="service.title"
                             :description="service.short_description || service.description || ''"
@@ -431,10 +431,10 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <div v-else-if="block.type === 'gallery' && moduleData.length" class="row g-4">
-                    <div v-for="(item, index) in moduleData" :key="item.id || index" class="col-sm-6 col-lg-4">
-                        <article class="card h-100 overflow-hidden border-0 shadow-sm">
-                            <img class="gallery-image card-img-top" :src="item.image_url" :alt="item.alt_text || item.title" loading="lazy">
+                <div v-else-if="block.type === 'gallery' && moduleData.length" class="row g-4 stagger-parent">
+                    <div v-for="(item, index) in moduleData" :key="item.id || index" class="col-sm-6 col-lg-4 animate-on-scroll fade-up stagger-item">
+                        <article class="gallery-card polish-card card h-100 overflow-hidden border-0 shadow-sm">
+                            <img class="gallery-image card-img-top" :src="item.image_url" :alt="item.alt_text || item.title" loading="lazy" decoding="async" width="640" height="416">
                             <div class="card-body">
                                 <small v-if="item.category" class="text-primary text-uppercase fw-semibold">{{ item.category }}</small>
                                 <h3 class="h5 mt-1 mb-0">{{ item.title }}</h3>
@@ -443,8 +443,8 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <div v-else-if="block.type === 'testimonials' && moduleData.length" class="row g-4 justify-content-center">
-                    <div v-for="(testimonial, index) in moduleData" :key="testimonial.id || index" class="col-lg-6">
+                <div v-else-if="block.type === 'testimonials' && moduleData.length" class="row g-4 justify-content-center stagger-parent">
+                    <div v-for="(testimonial, index) in moduleData" :key="testimonial.id || index" class="col-lg-6 animate-on-scroll fade-up stagger-item">
                         <TestimonialCard
                             :client-name="testimonial.client_name"
                             :company="testimonial.company || ''"
@@ -457,13 +457,13 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <div v-else-if="block.type === 'blog' && moduleData.length" class="row g-4 justify-content-center">
-                    <div v-for="blog in moduleData.slice(0, 3)" :key="blog.slug" class="col-md-6 col-lg-4">
+                <div v-else-if="block.type === 'blog' && moduleData.length" class="row g-4 justify-content-center stagger-parent">
+                    <div v-for="blog in moduleData.slice(0, 3)" :key="blog.slug" class="col-md-6 col-lg-4 animate-on-scroll fade-up stagger-item">
                         <BlogCard :blog="blog" />
                     </div>
                 </div>
 
-                <div v-else-if="block.type === 'faq' && moduleData.length" :id="`page-block-faq-${instanceId}`" class="accordion accordion-flush faq-list mx-auto rounded-4 overflow-hidden shadow-sm">
+                <div v-else-if="block.type === 'faq' && moduleData.length" :id="`page-block-faq-${instanceId}`" class="accordion accordion-flush faq-list mx-auto overflow-hidden shadow-sm animate-on-scroll fade-up">
                     <div v-for="(faq, index) in moduleData" :key="faq.id || index" class="accordion-item">
                         <h3 class="accordion-header">
                             <button class="accordion-button fw-semibold" :class="{ collapsed: index !== 0 }" type="button" data-bs-toggle="collapse" :data-bs-target="`#page-block-faq-${instanceId}-${index}`" :aria-expanded="index === 0">
@@ -475,16 +475,18 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
                 </div>
+
+                <p v-else class="empty-state text-center text-body-secondary mb-0 p-4 bg-white border animate-on-scroll fade-up">No active {{ block.type }} content is available yet.</p>
             </template>
 
             <template v-else-if="block.type === 'features'">
-                <div class="section-heading text-center mx-auto mb-5">
+                <div class="section-heading text-center mx-auto mb-5 animate-on-scroll fade-up">
                     <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                     <h2 v-if="block.title" class="display-6 fw-bold mb-3">{{ block.title }}</h2>
                     <div v-if="block.content" class="block-copy text-body-secondary mb-0" v-html="safeHtml"></div>
                 </div>
-                <div v-if="featureItems.length && isDemoShowcaseBlock" class="row g-4 demo-card-grid">
-                    <div v-for="(feature, index) in featureItems" :key="feature.slug || feature.title || index" class="col-md-6 col-xl-4">
+                <div v-if="featureItems.length && isDemoShowcaseBlock" class="row g-4 demo-card-grid stagger-parent">
+                    <div v-for="(feature, index) in featureItems" :key="feature.slug || feature.title || index" class="col-md-6 col-xl-4 animate-on-scroll fade-up stagger-item">
                         <article class="demo-card h-100" :style="{ '--demo-accent': feature.accent || 'var(--site-primary-color)' }">
                             <div class="demo-card-body">
                                 <div class="demo-card-top">
@@ -510,10 +512,10 @@ onBeforeUnmount(() => {
                         </article>
                     </div>
                 </div>
-                <div v-else-if="featureItems.length" class="row g-4">
-                    <div v-for="(feature, index) in featureItems" :key="feature.title || index" class="col-md-6 col-lg-4">
+                <div v-else-if="featureItems.length" class="row g-4 stagger-parent">
+                    <div v-for="(feature, index) in featureItems" :key="feature.title || index" class="col-md-6 col-lg-4 animate-on-scroll fade-up stagger-item">
                         <article class="feature-card h-100 bg-white border shadow-sm">
-                            <img v-if="feature.image" class="feature-image mb-3" :src="feature.image" :alt="feature.title || 'Feature preview'" loading="lazy">
+                            <img v-if="feature.image" class="feature-image mb-3" :src="feature.image" :alt="feature.title || 'Feature preview'" loading="lazy" decoding="async" width="640" height="360">
                             <i v-if="feature.icon" :class="[feature.icon, 'feature-icon text-primary']" aria-hidden="true"></i>
                             <h3 class="h5 fw-bold mb-2">{{ feature.title }}</h3>
                             <p class="text-body-secondary mb-0">{{ feature.description }}</p>
@@ -526,16 +528,17 @@ onBeforeUnmount(() => {
                         </article>
                     </div>
                 </div>
+                <p v-else class="empty-state text-center text-body-secondary mb-0 p-4 bg-white border animate-on-scroll fade-up">No feature content is available yet.</p>
             </template>
 
             <template v-else-if="block.type === 'pricing'">
-                <div class="section-heading text-center mx-auto mb-5">
+                <div class="section-heading text-center mx-auto mb-5 animate-on-scroll fade-up">
                     <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                     <h2 v-if="block.title" class="display-6 fw-bold mb-3">{{ block.title }}</h2>
                     <div v-if="block.content" class="block-copy text-body-secondary mb-0" v-html="safeHtml"></div>
                 </div>
-                <div v-if="pricingPlans.length" class="row g-4 justify-content-center">
-                    <div v-for="(plan, index) in pricingPlans" :key="plan.name || index" class="col-md-6 col-xl-4">
+                <div v-if="pricingPlans.length" class="row g-4 justify-content-center stagger-parent">
+                    <div v-for="(plan, index) in pricingPlans" :key="plan.name || index" class="col-md-6 col-xl-4 animate-on-scroll fade-up stagger-item">
                         <article class="pricing-card h-100 bg-white border shadow-sm">
                             <span v-if="plan.is_featured" class="badge text-bg-warning mb-3">Featured</span>
                             <h3 class="h4 fw-bold mb-2">{{ plan.name }}</h3>
@@ -555,14 +558,15 @@ onBeforeUnmount(() => {
                         </article>
                     </div>
                 </div>
+                <p v-else class="empty-state text-center text-body-secondary mb-0 p-4 bg-white border animate-on-scroll fade-up">No pricing packages are available yet.</p>
             </template>
 
             <template v-else-if="block.type === 'contact_form'">
-                <div class="row g-5 align-items-start">
-                    <div class="col-lg-5">
+                <div class="row g-4 g-lg-5 align-items-start stagger-parent">
+                    <div class="col-lg-5 animate-on-scroll fade-up stagger-item">
                         <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                         <h2 v-if="block.title" class="display-6 fw-bold mb-3">{{ block.title }}</h2>
-                        <div v-if="block.content" class="block-copy text-body-secondary fs-5" v-html="safeHtml"></div>
+                        <div v-if="block.content" class="block-copy text-body-secondary" v-html="safeHtml"></div>
                         <dl v-if="hasContactDetails" class="contact-details mt-4 mb-0">
                             <div v-if="siteSettings.phone" class="mb-3">
                                 <dt class="small text-secondary">Phone</dt>
@@ -582,7 +586,7 @@ onBeforeUnmount(() => {
                             </div>
                         </dl>
                     </div>
-                    <div class="col-lg-7">
+                    <div class="col-lg-7 animate-on-scroll fade-up stagger-item">
                         <form ref="contactFormElement" class="contact-form bg-white border shadow-sm" :class="{ 'was-validated': contactValidated }" novalidate @submit.prevent="submitContact">
                             <div v-if="contactSuccess" class="alert alert-success" role="alert">{{ contactSuccess }}</div>
                             <div v-if="contactError" class="alert alert-danger" role="alert">{{ contactError }}</div>
@@ -679,10 +683,10 @@ onBeforeUnmount(() => {
             </template>
 
             <template v-else-if="block.type === 'newsletter'">
-                <div class="newsletter-block mx-auto text-center">
+                <div class="newsletter-block mx-auto text-center animate-on-scroll fade-up">
                     <p v-if="block.subtitle" class="text-primary text-uppercase fw-semibold mb-2">{{ block.subtitle }}</p>
                     <h2 v-if="block.title" class="display-6 fw-bold mb-3">{{ block.title }}</h2>
-                    <div v-if="block.content" class="block-copy text-body-secondary fs-5 mb-4" v-html="safeHtml"></div>
+                    <div v-if="block.content" class="block-copy text-body-secondary mb-4" v-html="safeHtml"></div>
                     <form class="newsletter-form mx-auto" @submit.prevent="subscribeNewsletter">
                         <label class="visually-hidden" :for="`block-newsletter-${instanceId}`">Email address</label>
                         <div class="input-group input-group-lg">
@@ -699,7 +703,7 @@ onBeforeUnmount(() => {
             </template>
 
             <template v-else-if="block.type === 'custom_html'">
-                <div class="custom-html mx-auto" v-html="safeHtml"></div>
+                <div class="custom-html mx-auto animate-on-scroll fade-up" v-html="safeHtml"></div>
             </template>
         </div>
     </section>
@@ -707,6 +711,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .page-builder-block {
+    overflow-x: clip;
     background-position: center;
     background-size: cover;
 }
@@ -719,7 +724,7 @@ onBeforeUnmount(() => {
 
 .page-block-hero {
     display: flex;
-    min-height: 34rem;
+    min-height: clamp(31.5rem, 60vh, 38rem);
     align-items: center;
     background-color: #0d1b2a;
     background-image: linear-gradient(120deg, #0d1b2a, var(--site-primary-color));
@@ -739,7 +744,9 @@ onBeforeUnmount(() => {
 .block-feature-image {
     display: block;
     width: 100%;
-    max-height: 34rem;
+    max-height: 28rem;
+    aspect-ratio: 4 / 3;
+    border-radius: 0.5rem;
     object-fit: cover;
 }
 
@@ -748,7 +755,9 @@ onBeforeUnmount(() => {
 }
 
 .gallery-image {
-    height: 16rem;
+    width: 100%;
+    height: 13rem;
+    aspect-ratio: 16 / 10;
     object-fit: cover;
 }
 
@@ -760,7 +769,51 @@ onBeforeUnmount(() => {
 .pricing-card,
 .contact-form {
     border-radius: 0.5rem;
-    padding: 1.5rem;
+    padding: clamp(1rem, 2vw, 1.35rem);
+}
+
+.feature-card,
+.pricing-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.pricing-card {
+    position: relative;
+    overflow: hidden;
+    padding-top: calc(clamp(1rem, 2vw, 1.35rem) + 0.25rem);
+}
+
+.pricing-card::before {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 0.25rem;
+    background: linear-gradient(90deg, var(--site-primary-color), rgba(var(--bs-primary-rgb), 0.45));
+    content: "";
+}
+
+.pricing-card ul {
+    flex: 1 1 auto;
+}
+
+.feature-card h3,
+.pricing-card h3,
+.demo-card h3 {
+    font-weight: 600 !important;
+}
+
+.pricing-card .display-6 {
+    font-size: clamp(1.55rem, 2vw, 2rem);
+}
+
+.pricing-card li {
+    margin-bottom: 0.45rem !important;
+}
+
+.feature-card p,
+.pricing-card p {
+    font-size: 0.94rem;
+    line-height: 1.55;
 }
 
 .demo-card {
@@ -770,13 +823,13 @@ onBeforeUnmount(() => {
     border: 1px solid #dde5ee;
     border-radius: 0.5rem;
     background: #fff;
-    box-shadow: 0 0.75rem 1.75rem rgba(15, 23, 42, 0.08);
-    transition: transform 160ms ease, box-shadow 160ms ease;
+    box-shadow: 0 0.55rem 1.25rem rgba(15, 23, 42, 0.07);
+    transition: transform 300ms var(--frontend-hover-ease, ease), box-shadow 300ms var(--frontend-hover-ease, ease);
 }
 
 .demo-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 1rem 2rem rgba(15, 23, 42, 0.12);
+    box-shadow: 0 0.75rem 1.6rem rgba(15, 23, 42, 0.11);
 }
 
 .demo-card::before {
@@ -792,7 +845,7 @@ onBeforeUnmount(() => {
     display: flex;
     flex: 1;
     flex-direction: column;
-    padding: 1.5rem;
+    padding: 1.25rem;
 }
 
 .demo-card-top {
@@ -800,19 +853,19 @@ onBeforeUnmount(() => {
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1rem;
 }
 
 .demo-icon {
     display: inline-flex;
-    width: 3.25rem;
-    height: 3.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
     align-items: center;
     justify-content: center;
     border-radius: 0.5rem;
     background: color-mix(in srgb, var(--demo-accent) 12%, white);
     color: var(--demo-accent);
-    font-size: 1.45rem;
+    font-size: 1.2rem;
 }
 
 .demo-badge {
@@ -823,25 +876,25 @@ onBeforeUnmount(() => {
     background: color-mix(in srgb, var(--demo-accent) 8%, white);
     color: #334155;
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .demo-description {
-    min-height: 4.5rem;
     color: #475569;
-    line-height: 1.65;
+    font-size: 0.94rem;
+    line-height: 1.55;
 }
 
 .demo-highlights {
     color: #475569;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
 }
 
 .demo-highlights li {
     display: flex;
     gap: 0.45rem;
     align-items: flex-start;
-    margin-bottom: 0.45rem;
+    margin-bottom: 0.35rem;
 }
 
 .demo-highlights i {
@@ -850,14 +903,15 @@ onBeforeUnmount(() => {
 
 .feature-icon {
     display: inline-block;
-    font-size: 2rem;
-    margin-bottom: 1rem;
+    font-size: 1.7rem;
+    margin-bottom: 0.75rem;
 }
 
 .feature-image {
     display: block;
     width: 100%;
-    height: 11rem;
+    height: 9.5rem;
+    aspect-ratio: 16 / 9;
     object-fit: cover;
     border-radius: 0.5rem;
     background: #f1f3f5;
@@ -888,7 +942,18 @@ onBeforeUnmount(() => {
 
 @media (max-width: 767.98px) {
     .page-block-hero {
-        min-height: 30rem;
+        min-height: 27rem;
+    }
+
+    .page-block-cta-content,
+    .section-heading,
+    .newsletter-block,
+    .custom-html {
+        max-width: 100%;
+    }
+
+    .contact-form {
+        padding: 1rem;
     }
 }
 </style>

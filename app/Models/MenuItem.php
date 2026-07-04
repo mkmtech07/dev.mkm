@@ -31,6 +31,8 @@ class MenuItem extends Model
         'target',
         'sort_order',
         'status',
+        'show_in_header',
+        'show_in_footer',
     ];
 
     protected function casts(): array
@@ -38,6 +40,8 @@ class MenuItem extends Model
         return [
             'tenant_id' => 'integer',
             'status' => 'boolean',
+            'show_in_header' => 'boolean',
+            'show_in_footer' => 'boolean',
             'sort_order' => 'integer',
         ];
     }
@@ -75,6 +79,16 @@ class MenuItem extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('status', true);
+    }
+
+    public function scopeVisibleInHeader(Builder $query): Builder
+    {
+        return $query->where('show_in_header', true);
+    }
+
+    public function scopeVisibleInFooter(Builder $query): Builder
+    {
+        return $query->where('show_in_footer', true);
     }
 
     public function scopeOrdered(Builder $query): Builder

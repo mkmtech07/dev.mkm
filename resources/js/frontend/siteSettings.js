@@ -191,13 +191,21 @@ const applyCustomCode = () => {
         document.head.appendChild(style);
     }
 
-    document.getElementById('website-custom-js')?.remove();
-    if (siteSettings.customJs) {
-        const script = document.createElement('script');
-        script.id = 'website-custom-js';
-        script.textContent = siteSettings.customJs;
-        document.body.appendChild(script);
+    const existingScript = document.getElementById('website-custom-js');
+    if (! siteSettings.customJs) {
+        existingScript?.remove();
+        return;
     }
+
+    if (existingScript?.textContent === siteSettings.customJs) {
+        return;
+    }
+
+    existingScript?.remove();
+    const script = document.createElement('script');
+    script.id = 'website-custom-js';
+    script.textContent = siteSettings.customJs;
+    document.body.appendChild(script);
 };
 
 export const applyWebsiteSettings = () => {

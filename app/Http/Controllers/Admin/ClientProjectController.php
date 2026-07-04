@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ClientProjectRequest;
 use App\Http\Requests\ClientProjectTaskRequest;
 use App\Models\ClientProject;
+use App\Models\ClientHandoverNote;
 use App\Models\ClientProjectNote;
 use App\Models\ClientProjectTask;
 use App\Models\ClientRequirement;
@@ -111,6 +112,9 @@ class ClientProjectController extends Controller
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
             'latestQaRun' => Schema::hasTable('qa_checklist_runs')
                 ? QaChecklistRun::query()->where('client_project_id', $clientProject->id)->latest()->first()
+                : null,
+            'latestHandoverNote' => Schema::hasTable('client_handover_notes')
+                ? ClientHandoverNote::query()->where('client_project_id', $clientProject->id)->latest()->first()
                 : null,
         ]);
     }

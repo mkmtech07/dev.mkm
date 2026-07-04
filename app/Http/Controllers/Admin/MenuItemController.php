@@ -23,6 +23,8 @@ class MenuItemController extends Controller
         return $this->itemsView($request, $menu, new MenuItem([
             'target' => '_self',
             'status' => true,
+            'show_in_header' => true,
+            'show_in_footer' => false,
             'sort_order' => 0,
             'type' => 'custom_url',
         ]));

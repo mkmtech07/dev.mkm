@@ -27,16 +27,21 @@ const demoTestimonials = [
 ];
 
 const testimonials = ref([]);
+const testimonialsLoaded = ref(false);
 const activeIndex = ref(0);
 let autoplayTimer = null;
 let requestController = null;
 
-const displayedTestimonials = computed(() => (
-    testimonials.value.length > 0 ? testimonials.value : demoTestimonials
-));
+const displayedTestimonials = computed(() => {
+    if (! testimonialsLoaded.value) {
+        return [];
+    }
+
+    return testimonials.value.length > 0 ? testimonials.value : demoTestimonials;
+});
 
 const currentTestimonial = computed(() => (
-    displayedTestimonials.value[activeIndex.value] ?? demoTestimonials[0]
+    displayedTestimonials.value[activeIndex.value] ?? null
 ));
 
 const stopAutoplay = () => {
@@ -86,20 +91,18 @@ const loadTestimonials = async () => {
         const payload = await response.json();
         testimonials.value = Array.isArray(payload.data) ? payload.data : [];
         activeIndex.value = 0;
-        startAutoplay();
     } catch (error) {
         if (error.name !== 'AbortError') {
             testimonials.value = [];
             activeIndex.value = 0;
-            startAutoplay();
         }
+    } finally {
+        testimonialsLoaded.value = true;
+        startAutoplay();
     }
 };
 
-onMounted(() => {
-    loadTestimonials();
-    startAutoplay();
-});
+onMounted(loadTestimonials);
 
 onBeforeUnmount(() => {
     requestController?.abort();
@@ -116,12 +119,12 @@ onBeforeUnmount(() => {
         @focusout="startAutoplay"
     >
         <div class="container">
-            <div class="text-center mb-5">
+            <div class="text-center mb-5 animate-on-scroll fade-up">
                 <p class="text-primary text-uppercase fw-semibold mb-2">Testimonials</p>
                 <h2 class="display-6 fw-bold">What our customers say</h2>
             </div>
 
-            <div class="testimonial-slider position-relative mx-auto px-md-5">
+            <div v-if="currentTestimonial" class="testimonial-slider position-relative mx-auto px-md-5 animate-on-scroll fade-up">
                 <Transition name="testimonial-fade" mode="out-in">
                     <TestimonialCard
                         :key="currentTestimonial.id"
@@ -211,7 +214,7 @@ onBeforeUnmount(() => {
 
 .testimonial-fade-enter-active,
 .testimonial-fade-leave-active {
-    transition: opacity 200ms ease, transform 200ms ease;
+    transition: opacity 720ms var(--frontend-ease, ease), transform 720ms var(--frontend-ease, ease);
 }
 
 .testimonial-fade-enter-from,

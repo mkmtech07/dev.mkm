@@ -10,13 +10,39 @@ const props = defineProps({
     description: { type: String, required: true },
     buttonText: { type: String, default: 'Explore our services' },
     buttonLink: { type: String, default: '/services' },
+    initialSliders: { type: Array, default: null },
 });
 
 const router = useRouter();
-const sliders = ref([]);
+const sliders = ref(Array.isArray(props.initialSliders) ? props.initialSliders : []);
+const slidersLoaded = ref(Array.isArray(props.initialSliders));
 const activeIndex = ref(0);
 let autoplayTimer = null;
 let requestController = null;
+
+const preloadImage = (url) => new Promise((resolve) => {
+    if (! url) {
+        resolve();
+        return;
+    }
+
+    const image = new Image();
+    let settled = false;
+    const finish = () => {
+        if (settled) {
+            return;
+        }
+
+        settled = true;
+        window.clearTimeout(timeout);
+        resolve();
+    };
+    const timeout = window.setTimeout(finish, 1600);
+
+    image.onload = finish;
+    image.onerror = finish;
+    image.src = url;
+});
 
 const fallbackSlide = computed(() => ({
     id: 'fallback',
@@ -28,21 +54,25 @@ const fallbackSlide = computed(() => ({
     isFallback: true,
 }));
 
-const displayedSliders = computed(() => (
-    sliders.value.length > 0 ? sliders.value : [fallbackSlide.value]
-));
+const displayedSliders = computed(() => {
+    if (sliders.value.length > 0) {
+        return sliders.value;
+    }
+
+    return slidersLoaded.value ? [fallbackSlide.value] : [];
+});
 
 const currentSlide = computed(() => (
-    displayedSliders.value[activeIndex.value] ?? fallbackSlide.value
+    displayedSliders.value[activeIndex.value] ?? null
 ));
 
 const heroStyle = computed(() => {
-    if (!currentSlide.value.image_url) {
+    if (!currentSlide.value?.image_url) {
         return {};
     }
 
     return {
-        backgroundImage: `linear-gradient(100deg, rgba(13, 27, 42, 0.94) 0%, rgba(13, 27, 42, 0.68) 55%, rgba(var(--bs-primary-rgb), 0.35) 100%), url("${currentSlide.value.image_url}")`,
+        backgroundImage: `linear-gradient(90deg, rgba(8, 18, 34, 0.82) 0%, rgba(8, 18, 34, 0.64) 31%, rgba(8, 18, 34, 0.24) 50%, rgba(8, 18, 34, 0.04) 68%, rgba(8, 18, 34, 0) 100%), url("${currentSlide.value.image_url}")`,
     };
 });
 
@@ -90,7 +120,19 @@ const followButton = (url) => {
     router.push(url);
 };
 
+const applySliders = (items) => {
+    sliders.value = items;
+    slidersLoaded.value = true;
+    activeIndex.value = 0;
+    startAutoplay();
+};
+
 const loadSliders = async () => {
+    if (slidersLoaded.value) {
+        startAutoplay();
+        return;
+    }
+
     requestController = new AbortController();
 
     try {
@@ -104,13 +146,12 @@ const loadSliders = async () => {
         }
 
         const payload = await response.json();
-        sliders.value = Array.isArray(payload.data) ? payload.data : [];
-        activeIndex.value = 0;
-        startAutoplay();
+        const items = Array.isArray(payload.data) ? payload.data : [];
+        await preloadImage(items[0]?.image_url);
+        applySliders(items);
     } catch (error) {
         if (error.name !== 'AbortError') {
-            sliders.value = [];
-            activeIndex.value = 0;
+            applySliders([]);
         }
     }
 };
@@ -125,6 +166,7 @@ onBeforeUnmount(() => {
 
 <template>
     <section
+        v-if="currentSlide"
         class="hero-section position-relative overflow-hidden text-white"
         :style="heroStyle"
         @mouseenter="stopAutoplay"
@@ -132,32 +174,40 @@ onBeforeUnmount(() => {
         @focusin="stopAutoplay"
         @focusout="startAutoplay"
     >
-        <div class="container position-relative z-1 py-5">
+        <div class="container position-relative z-1 py-4">
             <Transition name="hero-fade" mode="out-in">
-                <div :key="currentSlide.id" class="col-lg-8 py-5 hero-content">
-                    <p class="text-uppercase fw-semibold text-info mb-2">{{ eyebrow }}</p>
-                    <h1 class="display-3 fw-bold">{{ currentSlide.title }}</h1>
-                    <p class="lead my-4">{{ currentSlide.subtitle }}</p>
+                <div :key="currentSlide.id" class="row align-items-center g-4 py-lg-4">
+                    <div class="col-lg-8 py-3 py-lg-4 hero-content">
+                        <p class="hero-eyebrow text-uppercase fw-semibold mb-2">{{ eyebrow }}</p>
+                        <h1 class="hero-title display-3 fw-bold mb-3">{{ currentSlide.title }}</h1>
+                        <p class="hero-subtitle lead mb-4">{{ currentSlide.subtitle }}</p>
 
-                    <template v-if="currentSlide.isFallback">
-                        <slot name="action" :slide="currentSlide">
+                        <template v-if="currentSlide.isFallback">
+                            <slot name="action" :slide="currentSlide">
+                                <div
+                                    v-if="currentSlide.button_text && currentSlide.button_url"
+                                    class="hero-actions d-flex flex-wrap gap-3"
+                                >
+                                    <BaseButton
+                                        size="lg"
+                                        @click="followButton(currentSlide.button_url)"
+                                    >
+                                        {{ currentSlide.button_text }}
+                                    </BaseButton>
+                                    <RouterLink class="btn btn-outline-light btn-lg" to="/contact">Request a demo</RouterLink>
+                                </div>
+                            </slot>
+                        </template>
+
+                        <div v-else-if="currentSlide.button_text && currentSlide.button_url" class="hero-actions d-flex flex-wrap gap-3">
                             <BaseButton
-                                v-if="currentSlide.button_text && currentSlide.button_url"
                                 size="lg"
                                 @click="followButton(currentSlide.button_url)"
                             >
                                 {{ currentSlide.button_text }}
                             </BaseButton>
-                        </slot>
-                    </template>
-
-                    <BaseButton
-                        v-else-if="currentSlide.button_text && currentSlide.button_url"
-                        size="lg"
-                        @click="followButton(currentSlide.button_url)"
-                    >
-                        {{ currentSlide.button_text }}
-                    </BaseButton>
+                        </div>
+                    </div>
                 </div>
             </Transition>
         </div>
@@ -198,17 +248,39 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .hero-section {
-    min-height: 34rem;
+    min-height: clamp(33.75rem, 58vh, 38.75rem);
     display: flex;
     align-items: center;
     background-color: #0d1b2a;
-    background-image: linear-gradient(120deg, #0d1b2a, var(--site-primary-color));
-    background-position: center;
+    background-image: linear-gradient(90deg, rgba(8, 18, 34, 0.9) 0%, rgba(8, 18, 34, 0.58) 42%, rgba(var(--bs-primary-rgb), 0.08) 100%);
+    background-position: center right;
     background-size: cover;
 }
 
 .hero-content {
-    padding-inline: 3.5rem;
+    max-width: 43rem;
+    padding-inline: 0;
+}
+
+.hero-eyebrow {
+    color: #9ee8ff;
+    font-size: 0.82rem;
+    letter-spacing: 0.06em;
+}
+
+.hero-title {
+    max-width: 13.5ch;
+    font-size: clamp(2.65rem, 4.7vw, 3.75rem);
+    font-weight: 700;
+    line-height: 1.08;
+    text-wrap: balance;
+}
+
+.hero-subtitle {
+    max-width: 38rem;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: clamp(1rem, 1.15vw, 1.15rem);
+    line-height: 1.62;
 }
 
 .hero-control {
@@ -217,7 +289,7 @@ onBeforeUnmount(() => {
 }
 
 .hero-indicators {
-    bottom: 1.5rem;
+    bottom: 1.1rem;
     z-index: 2;
 }
 
@@ -226,7 +298,7 @@ onBeforeUnmount(() => {
     height: 0.25rem;
     padding: 0;
     background: rgba(255, 255, 255, 0.45);
-    transition: width 180ms ease, background-color 180ms ease;
+    transition: width 260ms var(--frontend-hover-ease, ease), background-color 260ms ease;
 }
 
 .hero-indicator.active {
@@ -236,7 +308,7 @@ onBeforeUnmount(() => {
 
 .hero-fade-enter-active,
 .hero-fade-leave-active {
-    transition: opacity 220ms ease, transform 220ms ease;
+    transition: opacity 760ms var(--frontend-ease, ease), transform 760ms var(--frontend-ease, ease);
 }
 
 .hero-fade-enter-from,
@@ -245,25 +317,47 @@ onBeforeUnmount(() => {
     transform: translateY(0.75rem);
 }
 
+.hero-actions {
+    opacity: 1;
+    transform: none;
+    transition: opacity 760ms var(--frontend-ease, ease) 140ms, transform 760ms var(--frontend-ease, ease) 140ms;
+}
+
 @media (max-width: 767.98px) {
     .hero-section {
-        min-height: 30rem;
+        min-height: 29rem;
+        background-position: 64% center;
     }
 
     .hero-content {
-        padding-inline: 2rem;
+        text-align: left;
     }
 
     .hero-content h1 {
-        font-size: calc(1.6rem + 2.5vw);
+        font-size: clamp(2rem, 10vw, 2.85rem);
+    }
+
+    .hero-title,
+    .hero-subtitle {
+        max-width: none;
+    }
+
+    .hero-actions {
+        justify-content: flex-start;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .hero-fade-enter-active,
     .hero-fade-leave-active,
-    .hero-indicator {
+    .hero-indicator,
+    .hero-actions {
         transition: none;
+    }
+
+    .hero-actions {
+        opacity: 1;
+        transform: none;
     }
 }
 </style>

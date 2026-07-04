@@ -48,6 +48,18 @@
                 </a>
                 @endif
 
+                @if($adminUser->hasPermission('admin_help.view'))
+                <a class="nav-link {{ request()->routeIs('admin.help.*') ? 'active' : '' }}"
+                   href="{{ route('admin.help.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 5h12a4 4 0 0 1 4 4v10H8a4 4 0 0 0-4 4z"/>
+                        <path d="M8 5v14"/>
+                        <path d="M12 9h4M12 13h3"/>
+                    </svg>
+                    Help / Documentation
+                </a>
+                @endif
+
                 <div class="admin-nav-label">System</div>
 
                 @if($adminUser->hasPermission('system_health.view'))
@@ -73,6 +85,19 @@
                         <path d="M3 19h18"/>
                     </svg>
                     Cache / Performance
+                </a>
+                @endif
+
+                @if($adminUser->hasPermission('custom_error_pages.view'))
+                <a class="nav-link {{ request()->routeIs('admin.custom-error-pages.*') ? 'active' : '' }}"
+                   href="{{ route('admin.custom-error-pages.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M6 3h9l3 3v15H6z"/>
+                        <path d="M15 3v4h4"/>
+                        <path d="M9 10h6M9 14h4"/>
+                        <path d="m15 18 2 2 4-4"/>
+                    </svg>
+                    Error Pages
                 </a>
                 @endif
 
@@ -333,6 +358,28 @@
                 </a>
                 @endif
 
+                @if($adminUser->hasPermission('redirects.view'))
+                <a class="nav-link {{ request()->routeIs('admin.redirects.*') ? 'active' : '' }}"
+                   href="{{ route('admin.redirects.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/>
+                        <path d="M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1"/>
+                    </svg>
+                    Redirects
+                </a>
+                @endif
+
+                @if($adminUser->hasPermission('broken_links.view'))
+                <a class="nav-link {{ request()->routeIs('admin.broken-links.*') ? 'active' : '' }}"
+                   href="{{ route('admin.broken-links.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M12 9v4M12 17h.01"/>
+                        <path d="M10.3 4.3 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/>
+                    </svg>
+                    Broken Links
+                </a>
+                @endif
+
                 @if($adminUser->hasPermission('media_library.view'))
                 <a class="nav-link {{ request()->routeIs('admin.website.media-library.*') ? 'active' : '' }}"
                    href="{{ route('admin.website.media-library.index') }}">
@@ -444,6 +491,18 @@
                         <path d="M14 2v5h5M9 12h6M9 16h6"/>
                     </svg>
                     Pages
+                </a>
+                @endif
+
+                @if($adminUser->hasPermission('legal_pages.view'))
+                <a class="nav-link {{ request()->routeIs('admin.legal-pages.*') ? 'active' : '' }}"
+                   href="{{ route('admin.legal-pages.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M6 3h9l3 3v15H6z"/>
+                        <path d="M15 3v4h4M9 11h6M9 15h6M9 19h4"/>
+                        <path d="m9 7 1.5 1.5L13 5"/>
+                    </svg>
+                    Legal Pages
                 </a>
                 @endif
 
@@ -562,6 +621,19 @@
                         <path d="m15 17 2 2 4-4"/>
                     </svg>
                     Project Delivery
+                </a>
+                @endif
+
+                @if($adminUser->hasPermission('client_handover_notes.view'))
+                <a class="nav-link {{ request()->routeIs('admin.client-handover-notes.*') ? 'active' : '' }}"
+                   href="{{ route('admin.client-handover-notes.index') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M6 3h10l2 2v16H6z"/>
+                        <path d="M14 3v5h5"/>
+                        <path d="M9 11h6M9 15h6M9 19h4"/>
+                        <path d="m16 18 2 2 4-4"/>
+                    </svg>
+                    Handover Notes
                 </a>
                 @endif
 

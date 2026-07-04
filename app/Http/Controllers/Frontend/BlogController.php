@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Frontend;
 use App\Http\Controllers\Controller;
 use App\Models\Blog;
 use App\Models\BlogCategory;
+use App\Services\BrokenLinkService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -78,6 +79,8 @@ class BlogController extends Controller
             ->first();
 
         if (! $blog) {
+            app(BrokenLinkService::class)->logBrokenLink(request(), '/blog/'.$slug);
+
             return response()->json(['message' => 'Blog post not found.'], 404);
         }
 

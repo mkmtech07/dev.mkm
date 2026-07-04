@@ -36,11 +36,16 @@ const demoTeamMembers = [
 ];
 
 const teamMembers = ref([]);
+const teamLoaded = ref(false);
 let requestController = null;
 
-const displayedMembers = computed(() => (
-    teamMembers.value.length > 0 ? teamMembers.value : demoTeamMembers
-));
+const displayedMembers = computed(() => {
+    if (! teamLoaded.value) {
+        return [];
+    }
+
+    return teamMembers.value.length > 0 ? teamMembers.value : demoTeamMembers;
+});
 
 const initials = (name) => name
     .split(' ')
@@ -74,6 +79,8 @@ const loadTeamMembers = async () => {
         if (error.name !== 'AbortError') {
             teamMembers.value = [];
         }
+    } finally {
+        teamLoaded.value = true;
     }
 };
 
@@ -85,31 +92,34 @@ onBeforeUnmount(() => requestController?.abort());
     <section class="section-padding bg-light">
         <div class="container">
             <BaseSectionTitle
-                class="team-title text-center mx-auto mb-5"
+                class="team-title text-center mx-auto mb-5 animate-on-scroll fade-up"
                 eyebrow="Our team"
                 title="Meet the people behind the work"
                 description="A thoughtful group of builders, problem-solvers, and customer advocates."
             />
 
-            <div class="row g-4 justify-content-center">
+            <div class="row g-4 justify-content-center stagger-parent">
                 <div
                     v-for="member in displayedMembers"
                     :key="member.id"
-                    class="col-sm-6 col-lg-4"
+                    class="col-sm-6 col-lg-4 animate-on-scroll fade-up stagger-item"
                 >
-                    <article class="card h-100 overflow-hidden border-0 shadow-sm text-center">
+                    <article class="team-card polish-card card h-100 overflow-hidden border-0 shadow-sm text-center">
                         <img
                             v-if="member.image_url"
                             :src="member.image_url"
                             class="card-img-top team-image"
                             :alt="member.name"
                             loading="lazy"
+                            decoding="async"
+                            width="640"
+                            height="640"
                         >
                         <div v-else class="team-image team-placeholder" aria-hidden="true">
                             {{ initials(member.name) }}
                         </div>
 
-                        <div class="card-body d-flex flex-column p-4">
+                        <div class="card-body d-flex flex-column p-3 p-lg-4">
                             <h2 class="h5 card-title mb-1">{{ member.name }}</h2>
                             <p v-if="member.designation" class="text-primary fw-semibold small mb-3">
                                 {{ member.designation }}
@@ -147,7 +157,8 @@ onBeforeUnmount(() => requestController?.abort());
 .team-image {
     display: grid;
     width: 100%;
-    height: 19rem;
+    height: 16rem;
+    aspect-ratio: 1 / 1;
     place-items: center;
     object-fit: cover;
 }
@@ -155,8 +166,8 @@ onBeforeUnmount(() => requestController?.abort());
 .team-placeholder {
     background: linear-gradient(135deg, #0d1b2a, var(--site-primary-color));
     color: rgba(255, 255, 255, 0.92);
-    font-size: 3rem;
-    font-weight: 700;
+    font-size: 2.35rem;
+    font-weight: 600;
 }
 
 .social-link {

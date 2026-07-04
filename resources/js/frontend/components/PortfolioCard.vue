@@ -7,6 +7,8 @@ const props = defineProps({
         type: Object,
         required: true,
     },
+    imageLoading: { type: String, default: 'lazy' },
+    imageFetchPriority: { type: String, default: 'auto' },
 });
 
 const completedDate = computed(() => {
@@ -22,32 +24,36 @@ const completedDate = computed(() => {
 </script>
 
 <template>
-    <article class="card portfolio-card h-100 border-0 shadow-sm overflow-hidden">
+    <article class="card portfolio-card polish-card h-100 border-0 shadow-sm overflow-hidden">
         <RouterLink class="portfolio-image-wrap bg-light" :to="`/portfolio/${portfolio.slug}`" :aria-label="`View ${portfolio.title}`">
             <img
                 v-if="portfolio.thumbnail"
                 class="portfolio-image"
                 :src="portfolio.thumbnail"
                 :alt="portfolio.title"
-                loading="lazy"
+                :loading="imageLoading"
+                :fetchpriority="imageFetchPriority"
+                decoding="async"
+                width="800"
+                height="500"
             >
             <div v-else class="portfolio-image-placeholder d-grid text-primary" aria-hidden="true">
                 <span class="display-6 fw-bold">CS</span>
             </div>
         </RouterLink>
 
-        <div class="card-body d-flex flex-column p-4">
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <div class="card-body d-flex flex-column p-3 p-lg-4">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                 <BaseBadge v-if="portfolio.category" :text="portfolio.category.name" variant="light" />
                 <BaseBadge v-if="portfolio.is_featured" text="Featured" variant="warning" />
                 <small v-if="completedDate" class="text-secondary ms-auto">{{ completedDate }}</small>
             </div>
 
-            <h3 class="h4 mb-3">
+            <h3 class="portfolio-card-title h5 mb-2">
                 <RouterLink class="portfolio-title-link" :to="`/portfolio/${portfolio.slug}`">{{ portfolio.title }}</RouterLink>
             </h3>
 
-            <p v-if="portfolio.short_description" class="text-secondary flex-grow-1">{{ portfolio.short_description }}</p>
+            <p v-if="portfolio.short_description" class="portfolio-excerpt text-secondary flex-grow-1">{{ portfolio.short_description }}</p>
 
             <div class="d-flex flex-wrap align-items-center gap-2 mt-2 small text-secondary">
                 <span>{{ portfolio.project_type_label || 'Website project' }}</span>
@@ -63,12 +69,12 @@ const completedDate = computed(() => {
 
 <style scoped>
 .portfolio-card {
-    transition: transform 180ms ease, box-shadow 180ms ease;
+    transition: transform 300ms var(--frontend-hover-ease, ease), box-shadow 300ms var(--frontend-hover-ease, ease);
 }
 
 .portfolio-card:hover {
-    transform: translateY(-0.3rem);
-    box-shadow: 0 1rem 2.5rem rgba(33, 37, 41, 0.12) !important;
+    transform: translateY(-0.25rem);
+    box-shadow: 0 0.75rem 1.7rem rgba(33, 37, 41, 0.11) !important;
 }
 
 .portfolio-image-wrap {
@@ -85,11 +91,11 @@ const completedDate = computed(() => {
 
 .portfolio-image {
     object-fit: cover;
-    transition: transform 300ms ease;
+    transition: transform 500ms var(--frontend-ease, ease);
 }
 
 .portfolio-card:hover .portfolio-image {
-    transform: scale(1.035);
+    transform: scale(1.025);
 }
 
 .portfolio-image-placeholder {
@@ -104,6 +110,16 @@ const completedDate = computed(() => {
 
 .portfolio-title-link:hover {
     color: var(--bs-primary);
+}
+
+.portfolio-card-title {
+    font-weight: 600;
+    line-height: 1.28;
+}
+
+.portfolio-excerpt {
+    font-size: 0.94rem;
+    line-height: 1.55;
 }
 
 @media (prefers-reduced-motion: reduce) {

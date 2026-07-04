@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PageRequest;
 use App\Models\Page;
+use App\Services\RedirectService;
 use App\Support\MediaPicker;
 use App\Support\PublicImage;
 use Illuminate\Http\RedirectResponse;
@@ -73,6 +74,7 @@ class PageController extends Controller
     public function update(PageRequest $request, Page $page): RedirectResponse
     {
         $data = $request->safe()->except(['featured_image', ...MediaPicker::fieldInputs(['featured_image'])]);
+        $oldSlug = $page->slug;
         $oldImage = null;
 
         if ($request->hasFile('featured_image')) {
@@ -87,6 +89,14 @@ class PageController extends Controller
         }
 
         $page->update($data);
+        if ($oldSlug !== $page->slug) {
+            app(RedirectService::class)->createFromSlugChange(
+                '/'.$oldSlug,
+                '/'.$page->slug,
+                'page_slug_change',
+                $request->user(),
+            );
+        }
         PublicImage::delete($oldImage);
 
         return to_route('admin.pages.index')

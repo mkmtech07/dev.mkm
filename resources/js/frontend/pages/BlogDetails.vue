@@ -98,7 +98,7 @@ onBeforeUnmount(() => {
 
             <template v-else-if="blog">
                 <article>
-                    <header class="article-width mx-auto text-center mb-5">
+                    <header class="article-width mx-auto text-center mb-5 animate-on-scroll fade-up">
                         <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 text-secondary mb-3">
                             <span v-if="blog.category" class="badge rounded-pill text-bg-light">{{ blog.category.name }}</span>
                             <span v-if="publishedDate">{{ publishedDate }}</span>
@@ -111,21 +111,26 @@ onBeforeUnmount(() => {
 
                     <img
                         v-if="blog.featured_image"
-                        class="article-image img-fluid rounded-4 shadow-sm mb-5"
+                        class="article-image img-fluid shadow-sm mb-5 animate-on-scroll scale-in"
                         :src="blog.featured_image"
                         :alt="blog.title"
+                        loading="eager"
+                        fetchpriority="high"
+                        decoding="async"
+                        width="1200"
+                        height="675"
                     >
 
-                    <div class="article-content article-width mx-auto" v-html="safeContent"></div>
+                    <div class="article-content article-width mx-auto animate-on-scroll fade-up" v-html="safeContent"></div>
                 </article>
 
                 <section v-if="relatedBlogs.length" class="border-top mt-5 pt-5" aria-labelledby="related-posts-title">
-                    <div class="text-center mb-4">
+                    <div class="text-center mb-4 animate-on-scroll fade-up">
                         <p class="text-primary text-uppercase fw-semibold mb-1">Keep reading</p>
                         <h2 id="related-posts-title" class="display-6 fw-bold">Related posts</h2>
                     </div>
                     <div class="row g-4">
-                        <div v-for="related in relatedBlogs" :key="related.id" class="col-md-6 col-xl-4">
+                        <div v-for="related in relatedBlogs" :key="related.id" class="col-md-6 col-xl-4 animate-on-scroll fade-up stagger-item">
                             <BlogCard :blog="related" />
                         </div>
                     </div>
@@ -143,23 +148,24 @@ onBeforeUnmount(() => {
 .article-image {
     display: block;
     width: 100%;
-    max-height: 600px;
+    border-radius: 0.5rem;
+    max-height: 460px;
     object-fit: cover;
 }
 
 .article-content {
     color: #495057;
-    font-size: 1.08rem;
-    line-height: 1.85;
+    font-size: 1rem;
+    line-height: 1.72;
 }
 
 .article-content :deep(h2),
 .article-content :deep(h3),
 .article-content :deep(h4) {
     color: #212529;
-    font-weight: 700;
+    font-weight: 600;
     margin-bottom: 1rem;
-    margin-top: 2.25rem;
+    margin-top: 1.75rem;
 }
 
 .article-content :deep(img) {

@@ -100,7 +100,7 @@ onBeforeUnmount(() => requestController?.abort());
 
             <template v-else-if="portfolio">
                 <article>
-                    <header class="case-study-header mx-auto text-center mb-5">
+                    <header class="case-study-header mx-auto text-center mb-5 animate-on-scroll fade-up">
                         <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 text-secondary mb-3">
                             <span v-if="portfolio.category" class="badge rounded-pill text-bg-light">{{ portfolio.category.name }}</span>
                             <span v-if="portfolio.project_type_label">{{ portfolio.project_type_label }}</span>
@@ -112,26 +112,31 @@ onBeforeUnmount(() => requestController?.abort());
 
                     <img
                         v-if="primaryImage"
-                        class="case-study-image img-fluid rounded-4 shadow-sm mb-5"
+                        class="case-study-image img-fluid shadow-sm mb-5 animate-on-scroll scale-in"
                         :src="primaryImage"
                         :alt="portfolio.title"
+                        loading="eager"
+                        fetchpriority="high"
+                        decoding="async"
+                        width="1200"
+                        height="675"
                     >
 
-                    <div class="row g-5">
+                    <div class="row g-4 g-lg-5">
                         <div class="col-lg-8">
-                            <section v-if="portfolio.description" class="case-copy mb-5">
+                            <section v-if="portfolio.description" class="case-copy mb-5 animate-on-scroll fade-up">
                                 <h2 class="h3 fw-bold mb-3">Overview</h2>
                                 <p>{{ portfolio.description }}</p>
                             </section>
 
                             <div class="row g-4 mb-5">
-                                <div v-if="portfolio.problem" class="col-md-6">
+                                <div v-if="portfolio.problem" class="col-md-6 animate-on-scroll fade-up stagger-item">
                                     <section class="case-panel h-100">
                                         <h2 class="h4 fw-bold mb-3">Challenge</h2>
                                         <p class="mb-0">{{ portfolio.problem }}</p>
                                     </section>
                                 </div>
-                                <div v-if="portfolio.solution" class="col-md-6">
+                                <div v-if="portfolio.solution" class="col-md-6 animate-on-scroll fade-up stagger-item">
                                     <section class="case-panel h-100">
                                         <h2 class="h4 fw-bold mb-3">Solution</h2>
                                         <p class="mb-0">{{ portfolio.solution }}</p>
@@ -139,29 +144,29 @@ onBeforeUnmount(() => requestController?.abort());
                                 </div>
                             </div>
 
-                            <section v-if="portfolio.result_summary" class="case-copy mb-5">
+                            <section v-if="portfolio.result_summary" class="case-copy mb-5 animate-on-scroll fade-up">
                                 <h2 class="h3 fw-bold mb-3">Results</h2>
                                 <p>{{ portfolio.result_summary }}</p>
                             </section>
 
-                            <section v-if="portfolio.images?.length" class="mb-5" aria-labelledby="screenshots-title">
+                            <section v-if="portfolio.images?.length" class="mb-5 animate-on-scroll fade-up" aria-labelledby="screenshots-title">
                                 <h2 id="screenshots-title" class="h3 fw-bold mb-4">Screenshots</h2>
                                 <div class="row g-4">
-                                    <div v-for="image in portfolio.images" :key="image" class="col-md-6">
+                                    <div v-for="image in portfolio.images" :key="image" class="col-md-6 animate-on-scroll fade-up stagger-item">
                                         <a :href="image" target="_blank" rel="noopener">
-                                            <img class="img-fluid rounded-3 border case-screenshot" :src="image" :alt="`${portfolio.title} screenshot`" loading="lazy">
+                                            <img class="img-fluid rounded-3 border case-screenshot" :src="image" :alt="`${portfolio.title} screenshot`" loading="lazy" decoding="async" width="800" height="500">
                                         </a>
                                     </div>
                                 </div>
                             </section>
 
-                            <section v-if="portfolio.testimonial_text" class="testimonial-panel mb-5">
+                            <section v-if="portfolio.testimonial_text" class="testimonial-panel mb-5 animate-on-scroll fade-up">
                                 <p class="lead mb-3">"{{ portfolio.testimonial_text }}"</p>
                                 <p v-if="portfolio.testimonial_author" class="fw-semibold mb-0">{{ portfolio.testimonial_author }}</p>
                             </section>
                         </div>
 
-                        <aside class="col-lg-4">
+                        <aside class="col-lg-4 animate-on-scroll fade-up">
                             <div class="case-sidebar">
                                 <section v-if="projectFacts.length" class="case-sidebar-section">
                                     <h2 class="h5 fw-bold mb-3">Project Snapshot</h2>
@@ -208,12 +213,12 @@ onBeforeUnmount(() => requestController?.abort());
                 </article>
 
                 <section v-if="relatedPortfolios.length" class="border-top mt-5 pt-5" aria-labelledby="related-portfolios-title">
-                    <div class="text-center mb-4">
+                    <div class="text-center mb-4 animate-on-scroll fade-up">
                         <p class="text-primary text-uppercase fw-semibold mb-1">More work</p>
                         <h2 id="related-portfolios-title" class="display-6 fw-bold">Related case studies</h2>
                     </div>
                     <div class="row g-4">
-                        <div v-for="related in relatedPortfolios" :key="related.id" class="col-md-6 col-xl-4">
+                        <div v-for="related in relatedPortfolios" :key="related.id" class="col-md-6 col-xl-4 animate-on-scroll fade-up stagger-item">
                             <PortfolioCard :portfolio="related" />
                         </div>
                     </div>
@@ -230,15 +235,16 @@ onBeforeUnmount(() => requestController?.abort());
 
 .case-study-image {
     display: block;
-    max-height: 620px;
+    border-radius: 0.5rem;
+    max-height: 460px;
     object-fit: cover;
     width: 100%;
 }
 
 .case-copy {
     color: #495057;
-    font-size: 1.08rem;
-    line-height: 1.85;
+    font-size: 1rem;
+    line-height: 1.72;
     white-space: pre-line;
 }
 
@@ -252,7 +258,7 @@ onBeforeUnmount(() => requestController?.abort());
 
 .case-panel,
 .testimonial-panel {
-    padding: 1.5rem;
+    padding: 1.25rem;
 }
 
 .testimonial-panel {
@@ -267,12 +273,12 @@ onBeforeUnmount(() => requestController?.abort());
 
 .case-sidebar {
     position: sticky;
-    top: 6rem;
+    top: 5rem;
     overflow: hidden;
 }
 
 .case-sidebar-section {
-    padding: 1.5rem;
+    padding: 1.25rem;
 }
 
 .case-sidebar-section + .case-sidebar-section {

@@ -10,7 +10,55 @@ import BaseButton from '../components/base/BaseButton.vue';
 import { siteSettings } from '../siteSettings';
 
 const homepageSections = ref(null);
+const heroSliders = ref(null);
 let requestController = null;
+
+const preloadImage = (url) => new Promise((resolve) => {
+    if (!url) {
+        resolve();
+        return;
+    }
+
+    const image = new Image();
+    let settled = false;
+    const finish = () => {
+        if (settled) {
+            return;
+        }
+
+        settled = true;
+        window.clearTimeout(timeout);
+        resolve();
+    };
+    const timeout = window.setTimeout(finish, 1600);
+
+    image.onload = finish;
+    image.onerror = finish;
+    image.src = url;
+});
+
+const firstHomepageImage = (sections) => {
+    const firstSection = sections.find((section) => section.type === 'hero') || sections[0];
+
+    return firstSection?.background_image || firstSection?.image || null;
+};
+
+const loadHeroSliders = async (signal) => {
+    const response = await fetch('/api/hero-sliders', {
+        headers: { Accept: 'application/json' },
+        signal,
+    });
+
+    if (!response.ok) {
+        throw new Error(`Hero slider request failed with status ${response.status}`);
+    }
+
+    const payload = await response.json();
+    const sliders = Array.isArray(payload.data) ? payload.data : [];
+    await preloadImage(sliders[0]?.image_url);
+
+    return sliders;
+};
 
 const loadHomepageSections = async () => {
     requestController = new AbortController();
@@ -26,9 +74,19 @@ const loadHomepageSections = async () => {
         }
 
         const payload = await response.json();
-        homepageSections.value = Array.isArray(payload.sections) ? payload.sections : [];
+        const sections = Array.isArray(payload.sections) ? payload.sections : [];
+
+        if (!sections.length) {
+            heroSliders.value = await loadHeroSliders(requestController.signal);
+        } else {
+            await preloadImage(firstHomepageImage(sections));
+            heroSliders.value = [];
+        }
+
+        homepageSections.value = sections;
     } catch (error) {
         if (error.name !== 'AbortError') {
+            heroSliders.value = [];
             homepageSections.value = [];
         }
     }
@@ -53,13 +111,17 @@ onBeforeUnmount(() => requestController?.abort());
 
     <template v-else>
         <HeroSection
+            :initial-sliders="heroSliders || []"
             :title="siteSettings.tagline || 'Transform Your Business with Technology'"
             :description="`${siteSettings.siteName} delivers modern websites, custom software, billing systems, POS solutions, eCommerce platforms, and mobile applications designed to help businesses streamline operations, enhance productivity, and achieve sustainable growth.`"
         >
             <template #action>
-                <RouterLink v-slot="{ navigate }" custom to="/services">
-                    <BaseButton size="lg" @click="navigate">Explore our services</BaseButton>
-                </RouterLink>
+                <div class="hero-actions d-flex flex-wrap gap-3">
+                    <RouterLink v-slot="{ navigate }" custom to="/services">
+                        <BaseButton size="lg" @click="navigate">Explore our services</BaseButton>
+                    </RouterLink>
+                    <RouterLink class="btn btn-outline-light btn-lg" to="/contact">Request a demo</RouterLink>
+                </div>
             </template>
         </HeroSection>
 
@@ -72,6 +134,6 @@ onBeforeUnmount(() => requestController?.abort());
 
 <style scoped>
 .homepage-loading {
-    min-height: 34rem;
+    min-height: 27rem;
 }
 </style>
