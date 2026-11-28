@@ -1,10 +1,13 @@
 *.log
 .DS_Store
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
 .phpactor.json
 .phpunit.result.cache
+*.swp
+*.tmp
+*~
 /.fleet
 /.idea
 /.nova
@@ -22,10 +25,43 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
-*.zip
 
-# Ignore all uploaded public images/assets
+# Local tests and generated reports
+/tests/
+/coverage/
+/test-results/
+
+# Archives and local backups
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+*.bak
+/backups/
+/public/backups/
+
+# Local images and uploads
+*.avif
+*.bmp
+*.gif
+*.heic
+*.ico
+*.jpeg
+*.jpg
+*.png
+*.svg
+*.tif
+*.tiff
+*.webp
+/public/uploads/
 /public/assets/images/**
 !/public/assets/images/**/
 !/public/assets/images/**/.gitkeep
+
+# Images shipped with the application
+!/resources/js/shop/store-hero.jpg
+!/public/assets/demo-placeholders/*.svg
+!/public/favicon.ico
 
