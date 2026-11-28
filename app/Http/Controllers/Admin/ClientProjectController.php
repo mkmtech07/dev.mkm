@@ -110,7 +110,7 @@ class ClientProjectController extends Controller
         return view('admin.client-projects.show', [
             'project' => $clientProject,
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
-            'latestQaRun' => Schema::hasTable('qa_checklist_runs')
+            'latestQaRun' => auth()->user()?->isSuperAdmin() && Schema::hasTable('qa_checklist_runs')
                 ? QaChecklistRun::query()->where('client_project_id', $clientProject->id)->latest()->first()
                 : null,
             'latestHandoverNote' => Schema::hasTable('client_handover_notes')

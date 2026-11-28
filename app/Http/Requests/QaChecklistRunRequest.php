@@ -11,15 +11,15 @@ class QaChecklistRunRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return (bool) $this->user()?->isSuperAdmin();
     }
 
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'qa_checklist_template_id' => $this->filled('qa_checklist_template_id') ? $this->integer('qa_checklist_template_id') : null,
-            'client_project_id' => $this->filled('client_project_id') ? $this->integer('client_project_id') : null,
-            'tenant_id' => $this->filled('tenant_id') ? $this->integer('tenant_id') : null,
+            'qa_checklist_template_id' => $this->filled('qa_checklist_template_id') ? $this->input('qa_checklist_template_id') : null,
+            'client_project_id' => $this->filled('client_project_id') ? $this->input('client_project_id') : null,
+            'tenant_id' => $this->filled('tenant_id') ? $this->input('tenant_id') : null,
             'title' => $this->cleanText($this->input('title')),
             'project_name' => $this->cleanText($this->input('project_name')),
             'client_name' => $this->cleanText($this->input('client_name')),
@@ -33,9 +33,7 @@ class QaChecklistRunRequest extends FormRequest
         $clientProjectRule = Schema::hasTable('client_projects')
             ? Rule::exists('client_projects', 'id')->whereNull('deleted_at')
             : 'integer';
-        $tenantRule = Schema::hasTable('tenants')
-            ? Rule::exists('tenants', 'id')->whereNull('deleted_at')
-            : 'integer';
+        $tenantRule = Rule::exists('tenants', 'id')->whereNull('deleted_at');
 
         return [
             'qa_checklist_template_id' => ['nullable', 'integer', Rule::exists('qa_checklist_templates', 'id')->whereNull('deleted_at')],

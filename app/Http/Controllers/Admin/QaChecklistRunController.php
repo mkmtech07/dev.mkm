@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class QaChecklistRunController extends Controller
@@ -42,13 +43,18 @@ class QaChecklistRunController extends Controller
 
     public function create(Request $request, QaChecklistService $service): View
     {
+        $request->validate([
+            'tenant_id' => ['nullable', 'integer', Rule::exists('tenants', 'id')->whereNull('deleted_at')],
+            'client_project_id' => ['nullable', 'integer', Rule::exists('client_projects', 'id')->whereNull('deleted_at')],
+            'qa_checklist_template_id' => ['nullable', 'integer', Rule::exists('qa_checklist_templates', 'id')->whereNull('deleted_at')],
+        ]);
         $run = new QaChecklistRun([
             'status' => 'draft',
             'qa_checklist_template_id' => $request->integer('qa_checklist_template_id') ?: null,
         ]);
 
         if ($request->integer('client_project_id') > 0 && Schema::hasTable('client_projects')) {
-            $project = ClientProject::query()->find($request->integer('client_project_id'));
+            $project = ClientProject::withoutTenant()->find($request->integer('client_project_id'));
             if ($project) {
                 $run->fill($service->dataFromProject($project));
             }
@@ -70,7 +76,7 @@ class QaChecklistRunController extends Controller
             : null;
 
         if (($data['client_project_id'] ?? null) && Schema::hasTable('client_projects')) {
-            $project = ClientProject::query()->find($data['client_project_id']);
+            $project = ClientProject::withoutTenant()->find($data['client_project_id']);
             $run = $project
                 ? $service->createRunFromProject($project, $template, $data)
                 : $service->createRunFromTemplate($template, $data);
@@ -233,7 +239,7 @@ class QaChecklistRunController extends Controller
                 ->ordered()
                 ->get(['id', 'name', 'project_type']),
             'clientProjects' => Schema::hasTable('client_projects')
-                ? ClientProject::query()->latest()->limit(200)->get(['id', 'project_no', 'project_title', 'client_name'])
+                ? ClientProject::withoutTenant()->latest()->limit(200)->get(['id', 'project_no', 'project_title', 'client_name'])
                 : collect(),
             'tenants' => Schema::hasTable('tenants')
                 ? Tenant::query()->latest()->limit(200)->get(['id', 'name', 'client_name', 'client_email'])

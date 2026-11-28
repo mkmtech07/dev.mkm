@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BusinessRole;
 use App\Services\TenantManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -46,6 +47,8 @@ class Tenant extends Model
             'is_demo' => 'boolean',
             'demo_expires_at' => 'datetime',
             'allowed_modules' => 'array',
+            'legacy_modules' => 'array',
+            'module_overrides' => 'array',
         ];
     }
 
@@ -61,6 +64,26 @@ class Tenant extends Model
     public function setting(): HasOne
     {
         return $this->hasOne(TenantSetting::class);
+    }
+
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(TenantMembership::class);
+    }
+
+    public function branches(): HasMany
+    {
+        return $this->hasMany(TenantBranch::class);
+    }
+
+    public function customers(): HasMany
+    {
+        return $this->hasMany(TenantCustomer::class);
+    }
+
+    public function activeOwners(): HasMany
+    {
+        return $this->memberships()->active()->where('role', BusinessRole::Owner->value);
     }
 
     public function tenantSubscriptions(): HasMany

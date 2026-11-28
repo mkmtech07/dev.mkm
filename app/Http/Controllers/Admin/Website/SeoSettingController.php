@@ -13,6 +13,8 @@ class SeoSettingController extends Controller
 {
     public function edit(SeoManager $seoManager): View
     {
+        abort_unless(auth()->user()?->isSuperAdmin(), 403);
+
         return view('admin.website.seo.settings.edit', [
             'seoSetting' => $seoManager->settings(create: true),
         ]);
@@ -22,7 +24,7 @@ class SeoSettingController extends Controller
     {
         $seoSetting = SeoSetting::query()->oldest('id')->first()
             ?? SeoSetting::create(SeoSetting::defaults());
-        $seoSetting->update($request->validated());
+        $seoSetting->update($request->safe()->except(['custom_head_code', 'custom_body_code']));
         $seoManager->forgetSitemapCache();
 
         return to_route('admin.website.seo.settings.edit')->with('success', 'SEO settings updated successfully.');

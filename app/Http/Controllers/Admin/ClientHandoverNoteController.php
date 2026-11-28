@@ -306,7 +306,7 @@ class ClientHandoverNoteController extends Controller
 
     private function latestQaRunFor(ClientHandoverNote $note): ?QaChecklistRun
     {
-        if (! $note->client_project_id || ! Schema::hasTable('qa_checklist_runs')) {
+        if (! auth()->user()?->isSuperAdmin() || ! $note->client_project_id || ! Schema::hasTable('qa_checklist_runs')) {
             return null;
         }
 

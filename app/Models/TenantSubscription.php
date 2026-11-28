@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 class TenantSubscription extends Model
 {
@@ -15,6 +16,10 @@ class TenantSubscription extends Model
     public const STATUSES = ['trial', 'active', 'pending', 'due', 'overdue', 'expired', 'cancelled'];
 
     public const PAYMENT_STATUSES = ['unpaid', 'partial', 'paid', 'refunded'];
+
+    public const ACCESS_TYPES = ['monthly', 'annual', 'lifetime', 'trial', 'complimentary', 'contract'];
+
+    public const RECURRING_DAYS = ['monthly' => 30, 'quarterly' => 90, 'half_yearly' => 182, 'annual' => 365];
 
     protected $fillable = [
         'tenant_id',
@@ -32,6 +37,8 @@ class TenantSubscription extends Model
         'status',
         'payment_status',
         'auto_renew',
+        'access_type',
+        'access_paused',
         'notes',
         'created_by',
     ];
@@ -49,6 +56,7 @@ class TenantSubscription extends Model
             'paid_amount' => 'decimal:2',
             'due_amount' => 'decimal:2',
             'auto_renew' => 'boolean',
+            'access_paused' => 'boolean',
         ];
     }
 
@@ -60,6 +68,53 @@ class TenantSubscription extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(SubscriptionPlan::class, 'subscription_plan_id');
+    }
+
+    public function accessType(): string
+    {
+        if ($this->status === 'trial') {
+            return 'trial';
+        }
+
+        if ($this->access_type !== null) {
+            return $this->access_type;
+        }
+
+        $cycle = $this->plan?->billing_cycle;
+
+        return match ($cycle) {
+            'yearly' => 'annual',
+            'custom', null => 'contract',
+            default => $cycle,
+        };
+    }
+
+    public function usesEntitlementTerms(): bool
+    {
+        return $this->access_type !== null || $this->access_paused || $this->plan?->module_entitlements !== null;
+    }
+
+    public function accessExpiry(): ?Carbon
+    {
+        if ($this->accessType() === 'trial' && $this->trial_ends_at) {
+            return $this->end_date?->lt($this->trial_ends_at) ? $this->end_date : $this->trial_ends_at;
+        }
+
+        return $this->end_date;
+    }
+
+    public function accessStatus(): string
+    {
+        return match (true) {
+            $this->trashed() => 'removed',
+            $this->access_paused => 'suspended',
+            $this->status === 'cancelled', $this->status === 'expired' => $this->status,
+            $this->start_date?->gt(today()) === true => 'upcoming',
+            $this->accessExpiry()?->lt(today()) === true => 'expired',
+            $this->subscription_plan_id !== null && (! $this->plan?->status || $this->plan->trashed()) => 'inactive_plan',
+            ($this->accessType() === 'trial' || isset(self::RECURRING_DAYS[$this->accessType()])) && ! $this->accessExpiry() => 'missing_expiry',
+            default => $this->status,
+        };
     }
 
     public function subscriptionPlan(): BelongsTo

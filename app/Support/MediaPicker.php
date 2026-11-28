@@ -6,6 +6,7 @@ use App\Models\MediaFile;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Storage;
 
 class MediaPicker
 {
@@ -55,7 +56,7 @@ class MediaPicker
             ->whereKey($request->integer("{$field}_media_id"))
             ->first();
 
-        if (! $mediaFile || ($acceptType !== 'any' && $mediaFile->file_type !== $acceptType)) {
+        if (! $mediaFile || ($acceptType !== 'any' && $mediaFile->file_type !== $acceptType) || ! self::isSelectable($mediaFile)) {
             throw ValidationException::withMessages([
                 "{$field}_media_id" => 'Select an active '.($acceptType === 'any' ? 'media' : $acceptType).' file from the Media Library.',
             ]);
@@ -67,6 +68,28 @@ class MediaPicker
     public static function shouldClear(Request $request, string $field): bool
     {
         return $request->input("{$field}_media_action") === 'clear';
+    }
+
+    public static function isSelectable(MediaFile $mediaFile): bool
+    {
+        $path = ltrim(str_replace('\\', '/', (string) $mediaFile->file_path), '/');
+        if (! str_starts_with($path, MediaLibraryStorage::DIRECTORY.'/') || str_contains($path, '../')) {
+            return false;
+        }
+
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        if ($extension === 'ico' || (SafeMedia::isImageExtension($extension) ? 'image' : 'document') !== $mediaFile->file_type) {
+            return false;
+        }
+
+        $disk = Storage::disk(MediaLibraryStorage::DISK);
+        $root = realpath($disk->path(MediaLibraryStorage::DIRECTORY));
+        $file = realpath($disk->path($path));
+        if (! $root || ! $file || strncasecmp($file, $root.DIRECTORY_SEPARATOR, strlen($root.DIRECTORY_SEPARATOR)) !== 0) {
+            return false;
+        }
+
+        return SafeMedia::isSafeFile($file, $extension);
     }
 
     public static function publicPath(MediaFile $mediaFile): string

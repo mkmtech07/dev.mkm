@@ -39,7 +39,6 @@ class WebsiteSettingController extends Controller
             'meta_description' => $settings->meta_description,
             'meta_keywords' => $settings->meta_keywords,
             'custom_css' => $settings->custom_css,
-            'custom_js' => $settings->custom_js,
         ]);
     }
 }

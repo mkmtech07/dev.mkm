@@ -56,8 +56,9 @@ class HomepageSectionRequest extends FormRequest
             ],
             'image' => [
                 'nullable',
-                File::image(allowSvg: true)->max(2048),
-                'mimes:jpg,jpeg,png,webp,svg',
+                File::image()->max(2048),
+                'mimes:jpg,jpeg,png,webp',
+                'extensions:jpg,jpeg,png,webp',
             ],
             'background_image' => [
                 'nullable',

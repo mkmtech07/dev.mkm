@@ -27,7 +27,7 @@ class WebsiteSettingRequest extends FormRequest
     /** @return array<string, ValidationRule|Closure|array<mixed>|string> */
     public function rules(): array
     {
-        $image = ['nullable', File::image(allowSvg: true)->max(2048), 'mimes:jpg,jpeg,png,webp,svg'];
+        $image = ['nullable', File::image()->max(2048), 'mimes:jpg,jpeg,png,webp'];
 
         return [
             'site_name' => [
@@ -38,7 +38,7 @@ class WebsiteSettingRequest extends FormRequest
             'site_tagline' => ['nullable', 'string', 'max:255'],
             'logo' => $image,
             'white_logo' => $image,
-            'favicon' => ['nullable', 'file', 'mimes:jpg,jpeg,png,ico,webp,svg', 'max:1024'],
+            'favicon' => ['nullable', 'file', 'mimes:jpg,jpeg,png,ico,webp', 'max:1024'],
             'og_image' => ['nullable', File::image()->max(2048), 'mimes:jpg,jpeg,png,webp'],
             ...MediaPicker::validationRules(['logo', 'white_logo', 'favicon', 'og_image']),
             'primary_color' => ['nullable', 'string', 'max:20', 'regex:/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/'],
@@ -57,7 +57,7 @@ class WebsiteSettingRequest extends FormRequest
             'meta_description' => ['nullable', 'string', 'max:500'],
             'meta_keywords' => ['nullable', 'string', 'max:500'],
             'custom_css' => ['nullable', 'string', 'max:200000', $this->safeCss(...)],
-            'custom_js' => ['nullable', 'string', 'max:200000', $this->safeJavaScript(...)],
+            'custom_js' => ['prohibited'],
             'status' => ['nullable', 'boolean'],
         ];
     }
@@ -86,10 +86,4 @@ class WebsiteSettingRequest extends FormRequest
         }
     }
 
-    private function safeJavaScript(string $attribute, mixed $value, Closure $fail): void
-    {
-        if ($value && preg_match('~</?script~i', (string) $value)) {
-            $fail('Enter JavaScript without script tags.');
-        }
-    }
 }

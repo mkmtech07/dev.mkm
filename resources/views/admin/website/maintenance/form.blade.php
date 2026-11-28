@@ -55,8 +55,8 @@
                             <img id="maintenance-image-preview" class="image-preview {{ $maintenanceSetting->image ? '' : 'd-none' }}" @if($maintenanceSetting->image) src="{{ asset($maintenanceSetting->image) }}" @endif alt="Maintenance image preview">
                             <span id="maintenance-image-empty" class="small text-secondary {{ $maintenanceSetting->image ? 'd-none' : '' }}">No image uploaded</span>
                         </div>
-                        <input class="form-control @error('image') is-invalid @enderror" id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,.svg" data-image-input data-preview="maintenance-image-preview" data-empty="maintenance-image-empty" @disabled(! $canEditMaintenance)>
-                        <div class="form-text">JPG, PNG, WebP, or SVG. Max 2 MB.</div>
+                        <input class="form-control @error('image') is-invalid @enderror" id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp" data-image-input data-preview="maintenance-image-preview" data-empty="maintenance-image-empty" @disabled(! $canEditMaintenance)>
+                        <div class="form-text">JPG, PNG, or WebP. Max 2 MB.</div>
                         @error('image')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         @if ($canEditMaintenance)
                             @include('admin.components.media-picker', [

@@ -2,13 +2,13 @@
 
 namespace App\Services;
 
-use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Throwable;
@@ -42,7 +42,20 @@ class InstallerService
 
     public function canInstall(): bool
     {
-        return ! $this->isLocked() && ! $this->hasAdminUser();
+        if (! config('installer.enabled', false)) {
+            return false;
+        }
+
+        try {
+            return ! $this->isLocked()
+                && ! $this->hasAdminUser()
+                && $this->requiredChecksPass([
+                    $this->serverRequirements(), $this->phpExtensions(), $this->folderPermissions(),
+                    $this->environmentGuide(), $this->databaseStatus(),
+                ]);
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     public function isLocked(): bool
@@ -58,19 +71,50 @@ class InstallerService
 
     public function hasAdminUser(): bool
     {
-        if (! $this->tableExists('users')) {
-            return false;
-        }
-
         try {
+            DB::connection()->getPdo();
+            DB::select('select 1');
+            if (! Schema::hasTable('users')) {
+                return false;
+            }
+
             return User::query()->exists();
         } catch (Throwable) {
-            return false;
+            throw new RuntimeException('The account state could not be verified.');
         }
     }
 
     /** @param array<string, mixed> $data */
     public function run(array $data): array
+    {
+        // This coordination file is permanent. All installer attempts lock the
+        // same inode and never unlink it; the separate install.lock remains the
+        // durable completion/recovery marker.
+        $guardPath = $this->primaryLockPath().'.guard';
+        if (is_link($guardPath)) {
+            throw new RuntimeException('Installer coordination is unavailable.');
+        }
+        $guard = @fopen($guardPath, 'c');
+        if ($guard === false) {
+            throw new RuntimeException('Installer coordination is unavailable.');
+        }
+        try {
+            if (! flock($guard, LOCK_EX | LOCK_NB)) {
+                throw new RuntimeException('Another installer attempt is running.');
+            }
+
+            try {
+                return $this->runWithGuard($data);
+            } finally {
+                flock($guard, LOCK_UN);
+            }
+        } finally {
+            fclose($guard);
+        }
+    }
+
+    /** @param array<string, mixed> $data */
+    private function runWithGuard(array $data): array
     {
         if (! $this->canInstall()) {
             throw new RuntimeException('The installer is blocked because this CMS already appears to be installed.');
@@ -95,11 +139,46 @@ class InstallerService
             $this->createStorageLink($results);
         }
 
-        if (! $this->hasAdminUser()) {
-            $this->createFirstAdmin($data, $results);
+        $ownedLock = null;
+        $commitStarted = false;
+        try {
+            DB::transaction(function () use ($data, &$results, &$ownedLock, &$commitStarted): void {
+                // Serialize first-run setup with platform-administrator commands.
+                DB::table('platform_admin_lock')->where('id', 1)->lockForUpdate()->firstOrFail();
+                if ($this->isLocked() || $this->hasAdminUser()) {
+                    throw new RuntimeException('Installation is already complete.');
+                }
+                $user = $this->createFirstAdmin($data, $results);
+                $this->verifyFirstAdmin($user, $data);
+                $this->createLockFile($results, $ownedLock);
+                // A lost connection after lock creation must still roll back setup.
+                $this->verifyFirstAdmin($user, $data);
+                if (! $this->lockBelongsToAttempt($ownedLock)) {
+                    throw new RuntimeException('The installation lock could not be verified.');
+                }
+                $commitStarted = true;
+            });
+        } catch (Throwable) {
+            if ($ownedLock !== null) {
+                // Once commit has started, its outcome can be unknown. Keep the
+                // lock and require an operator to inspect the database.
+                if ($commitStarted) {
+                    Log::error('Installer commit outcome is uncertain; the installation lock was retained.');
+                    throw new RuntimeException('Installation outcome is uncertain. Operator recovery is required.');
+                }
+                // Never unlink a marker in this process: pathname-based
+                // ownership checks cannot make a subsequent unlink atomic.
+                Log::error('Installer failed after lock creation; the installation lock was retained for operator recovery.');
+                throw new RuntimeException('Installation failed and the lock requires operator review.');
+            }
+
+            throw new RuntimeException('Installation could not be completed safely.');
         }
 
-        $this->createLockFile($results);
+        if (! $this->lockBelongsToAttempt($ownedLock)) {
+            Log::error('Installer committed but its installation lock could not be verified.');
+            throw new RuntimeException('Installation lock state is uncertain. Operator recovery is required.');
+        }
 
         return [
             'message' => 'Installation completed. The installer is now locked.',
@@ -326,7 +405,9 @@ class InstallerService
     private function runMigrations(array &$results): void
     {
         try {
-            Artisan::call('migrate', ['--force' => true]);
+            if (Artisan::call('migrate', ['--force' => true]) !== 0) {
+                throw new RuntimeException('Migration command failed.');
+            }
         } catch (Throwable) {
             throw new RuntimeException('Migrations could not be run safely. Run php artisan migrate manually and review the console output.');
         }
@@ -344,10 +425,13 @@ class InstallerService
         }
 
         try {
-            Artisan::call('db:seed', [
+            $exitCode = Artisan::call('db:seed', [
                 '--class' => RolePermissionSeeder::class,
                 '--force' => true,
             ]);
+            if ($exitCode !== 0) {
+                throw new RuntimeException('Role seeder failed.');
+            }
         } catch (Throwable) {
             throw new RuntimeException('Role and permission seeding failed. Run php artisan db:seed --class=RolePermissionSeeder manually.');
         }
@@ -378,7 +462,7 @@ class InstallerService
     }
 
     /** @param array<string, mixed> $data */
-    private function createFirstAdmin(array $data, array &$results): void
+    private function createFirstAdmin(array $data, array &$results): User
     {
         if (! $this->tableExists('users')) {
             throw new RuntimeException('Users table is missing. Run migrations before creating the first administrator.');
@@ -407,34 +491,81 @@ class InstallerService
         ]);
         $user->save();
 
-        if ($this->tableExists('roles') && $this->tableExists('role_user')) {
-            $role = Role::query()->where('slug', Role::SUPER_ADMIN)->first();
-            if ($role) {
-                $user->roles()->syncWithoutDetaching([$role->id]);
-            }
-        }
+        $results[] = 'Account created without platform privileges. Run php artisan platform-admin:grant with its email from the server CLI.';
 
-        $results[] = 'First administrator account created.';
+        return $user;
+    }
+
+    /** @param array<string, mixed> $data */
+    private function verifyFirstAdmin(User $user, array $data): void
+    {
+        $verified = User::query()->whereKey($user->getKey())
+            ->where('email', strtolower(trim((string) ($data['admin_email'] ?? ''))))
+            ->where('is_platform_admin', false)
+            ->firstOrFail();
+
+        if (! Hash::check((string) ($data['admin_password'] ?? ''), $verified->password)) {
+            throw new RuntimeException('The setup account could not be verified.');
+        }
     }
 
     /** @param array<int, string> $results */
-    private function createLockFile(array &$results): void
+    private function createLockFile(array &$results, ?array &$ownedLock): void
     {
         $path = $this->primaryLockPath();
 
         try {
             File::ensureDirectoryExists(dirname($path));
-            File::put($path, json_encode([
+            $token = bin2hex(random_bytes(32));
+            $contents = json_encode([
+                'attempt_token' => $token,
                 'installed_at' => now()->toIso8601String(),
                 'app_url' => config('app.url'),
                 'laravel' => app()->version(),
                 'php' => PHP_VERSION,
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            $handle = @fopen($path, 'x');
+            if ($handle === false) {
+                throw new RuntimeException('Install lock could not be created exclusively.');
+            }
+            $stat = fstat($handle);
+            $ownedLock = ['token' => $token, 'dev' => $stat['dev'] ?? null, 'ino' => $stat['ino'] ?? null];
+            try {
+                if (fwrite($handle, $contents) !== strlen($contents) || ! fflush($handle)) {
+                    throw new RuntimeException('Install lock write failed.');
+                }
+            } finally {
+                fclose($handle);
+            }
+            if (! File::isFile($path)) {
+                throw new RuntimeException('Install lock was not found.');
+            }
         } catch (Throwable) {
             throw new RuntimeException('The install lock could not be written. Create storage/app/private/install.lock manually before exposing the site.');
         }
 
         $results[] = 'Install lock created at '.$this->displayPath($path).'.';
+    }
+
+    /** @param array{token: string, dev: mixed, ino: mixed}|null $ownedLock */
+    private function lockBelongsToAttempt(?array $ownedLock): bool
+    {
+        if ($ownedLock === null) {
+            return false;
+        }
+        $path = $this->primaryLockPath();
+        clearstatcache(true, $path);
+        if (! is_file($path) || is_link($path)) {
+            return false;
+        }
+        $stat = @stat($path);
+        $contents = @file_get_contents($path);
+        $data = is_string($contents) ? json_decode($contents, true) : null;
+
+        return is_array($stat) && ($stat['dev'] ?? null) === $ownedLock['dev']
+            && ($stat['ino'] ?? null) === $ownedLock['ino']
+            && is_array($data) && is_string($data['attempt_token'] ?? null)
+            && hash_equals($ownedLock['token'], $data['attempt_token']);
     }
 
     private function tableExists(string $table): bool

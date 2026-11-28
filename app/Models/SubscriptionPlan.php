@@ -37,6 +37,7 @@ class SubscriptionPlan extends Model
             'max_storage_mb' => 'integer',
             'max_leads' => 'integer',
             'features' => 'array',
+            'module_entitlements' => 'array',
             'status' => 'boolean',
             'sort_order' => 'integer',
         ];

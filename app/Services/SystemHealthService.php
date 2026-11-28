@@ -255,7 +255,7 @@ class SystemHealthService
 
         if ($this->safeTableExists('users')) {
             $checks[] = $this->safeQueryCheck('database', 'Super Admin User', function () {
-                $exists = User::query()->oldest('id')->limit(100)->get()->contains(fn (User $user) => $user->isSuperAdmin());
+                $exists = User::query()->where('is_platform_admin', true)->exists();
 
                 return $this->check(
                     'database',

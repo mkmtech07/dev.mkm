@@ -62,17 +62,38 @@ const submit = async () => {
     submitting.value = true;
 
     try {
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
-        const response = await fetch('/contact-messages', {
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        const sendMessage = (csrfToken) => fetch('/contact-messages', {
             method: 'POST',
             headers: {
                 Accept: 'application/json',
                 'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
+                'X-CSRF-TOKEN': csrfToken || '',
                 'X-Requested-With': 'XMLHttpRequest',
             },
             body: JSON.stringify(form),
         });
+        let response = await sendMessage(csrfMeta?.content);
+
+        if (response.status === 419) {
+            const tokenResponse = await fetch('/contact-messages/csrf-token', {
+                headers: { Accept: 'application/json' },
+                cache: 'no-store',
+            });
+            const tokenData = await tokenResponse.json().catch(() => ({}));
+
+            if (!tokenResponse.ok || !tokenData.token) {
+                throw new Error('Your session expired. Please refresh the page and try again.');
+            }
+
+            if (csrfMeta) csrfMeta.content = tokenData.token;
+            response = await sendMessage(tokenData.token);
+        }
+
+        if (response.status === 419) {
+            throw new Error('Your session expired. Please refresh the page and try again.');
+        }
+
         const data = await response.json().catch(() => ({}));
 
         if (response.status === 422) {

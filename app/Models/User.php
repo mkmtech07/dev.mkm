@@ -3,9 +3,11 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\PlatformPermissions;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Schema;
@@ -46,12 +48,18 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_platform_admin' => 'boolean',
         ];
     }
 
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class)->withTimestamps();
+    }
+
+    public function tenantMemberships(): HasMany
+    {
+        return $this->hasMany(TenantMembership::class);
     }
 
     public function hasRole(Role|string $role): bool
@@ -73,14 +81,17 @@ class User extends Authenticatable
         if ($this->isSuperAdmin()) {
             return true;
         }
+        $slug = $permission instanceof Permission ? $permission->slug : $permission;
+        if (PlatformPermissions::isProtected($slug)) {
+            return false;
+        }
         if (! Schema::hasTable('permissions') || ! Schema::hasTable('permission_role')) {
             return false;
         }
 
-        $slug = $permission instanceof Permission ? $permission->slug : $permission;
-
         return $this->roles()
             ->where('roles.status', true)
+            ->where('roles.slug', '!=', Role::SUPER_ADMIN)
             ->whereHas('permissions', fn ($query) => $query
                 ->where('permissions.status', true)
                 ->where('permissions.slug', $slug))
@@ -105,15 +116,6 @@ class User extends Authenticatable
 
     public function isSuperAdmin(): bool
     {
-        if (! $this->exists) {
-            return false;
-        }
-
-        // The original account is a permanent lockout-safe super administrator.
-        if ((int) static::query()->min('id') === (int) $this->getKey()) {
-            return true;
-        }
-
-        return $this->hasRole(Role::SUPER_ADMIN);
+        return $this->exists && $this->is_platform_admin === true;
     }
 }

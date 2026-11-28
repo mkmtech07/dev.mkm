@@ -46,7 +46,6 @@
                 'metaDescription' => $websiteSettings->meta_description ?: 'Professional website powered by Laravel and Vue',
                 'metaKeywords' => $websiteSettings->meta_keywords,
                 'customCss' => $websiteSettings->custom_css,
-                'customJs' => $websiteSettings->custom_js,
             ]) }};
             window.__SEO_INTEGRATIONS__ = {{ Illuminate\Support\Js::from([
                 'active' => (bool) ($seoSettings->status ?? false),
@@ -58,24 +57,10 @@
             window.__MAINTENANCE_STATUS__ = {{ Illuminate\Support\Js::from($maintenanceStatus ?? null) }};
         </script>
 
-        @php
-            $sanitizeSeoMarkup = static function (?string $markup, string $allowed): string {
-                $clean = preg_replace('/<\?(?:php|=).*?\?>|@(?:php|endphp|include|extends|section|yield)\b.*$/ims', '', $markup ?? '') ?? '';
-                $clean = strip_tags($clean, $allowed);
-                $clean = preg_replace('/\s+on[a-z]+\s*=\s*(["\']).*?\1/is', '', $clean) ?? '';
-                return preg_replace('/javascript\s*:/i', '', $clean) ?? '';
-            };
-        @endphp
-        @if ($seoSettings->status && $seoSettings->custom_head_code)
-            {!! $sanitizeSeoMarkup($seoSettings->custom_head_code, '<meta><link><style><noscript>') !!}
-        @endif
 
         @vite(['resources/js/frontend/app.js'])
     </head>
     <body>
         <div id="frontend-app"></div>
-        @if ($seoSettings->status && $seoSettings->custom_body_code)
-            {!! $sanitizeSeoMarkup($seoSettings->custom_body_code, '<noscript><div><span><img><p>') !!}
-        @endif
     </body>
 </html>

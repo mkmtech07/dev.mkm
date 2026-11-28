@@ -76,8 +76,8 @@
             <div class="card-body p-4">
                 <div class="mb-4">
                     <label class="form-label" for="image">Section image</label>
-                    <input class="form-control @error('image') is-invalid @enderror" id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,.svg,image/jpeg,image/png,image/webp,image/svg+xml" data-preview="image-preview">
-                    <div class="form-text">JPG, PNG, WebP, or SVG. Maximum 2 MB.</div>
+                    <input class="form-control @error('image') is-invalid @enderror" id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-preview="image-preview">
+                    <div class="form-text">JPG, PNG, or WebP. Maximum 2 MB.</div>
                     @error('image') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     <img id="image-preview" class="img-fluid rounded border mt-3 {{ $homepageSection->image ? '' : 'd-none' }}" src="{{ $homepageSection->image ? asset($homepageSection->image) : '' }}" alt="Section image preview">
                     @include('admin.components.media-picker', [

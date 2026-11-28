@@ -6,8 +6,8 @@
                 <div class="row g-3">
                     <div class="col-12">
                         <label class="form-label" for="file">File @if (! $mediaFile->exists)<span class="text-danger">*</span>@endif</label>
-                        <input class="form-control @error('file') is-invalid @enderror" id="file" name="file" type="file" accept=".jpg,.jpeg,.png,.webp,.svg,.gif,.pdf,.doc,.docx,.xls,.xlsx" @required(! $mediaFile->exists)>
-                        <div class="form-text">JPG, PNG, WebP, SVG, GIF, PDF, Word, or Excel. Maximum 5 MB.@if ($mediaFile->exists) Leave empty to keep the current file.@endif</div>
+                        <input class="form-control @error('file') is-invalid @enderror" id="file" name="file" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx" @required(! $mediaFile->exists)>
+                        <div class="form-text">JPG, PNG, WebP, GIF, PDF, Word, or Excel. Maximum 5 MB.@if ($mediaFile->exists) Leave empty to keep the current file.@endif</div>
                         @error('file') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                     <div class="col-12">

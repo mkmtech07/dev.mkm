@@ -40,13 +40,6 @@ class UserRoleController extends Controller
         $oldRoles = $user->roles()->orderBy('slug')->pluck('slug')->all();
         $roleIds = $request->validated('roles', []);
 
-        if ($user->isSuperAdmin() && (int) User::query()->min('id') === (int) $user->id) {
-            $superAdminRole = Role::query()->where('slug', Role::SUPER_ADMIN)->where('status', true)->first();
-            if ($superAdminRole) {
-                $roleIds[] = $superAdminRole->id;
-            }
-        }
-
         $user->roles()->sync(array_values(array_unique(array_map('intval', $roleIds))));
         $newRoles = $user->roles()->orderBy('slug')->pluck('slug')->all();
         $logger->log('update', 'user_roles', "Updated roles for {$user->email}.", $user, ['roles' => $oldRoles], ['roles' => $newRoles]);

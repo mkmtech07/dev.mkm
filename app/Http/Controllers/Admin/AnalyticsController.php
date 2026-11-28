@@ -10,6 +10,7 @@ use App\Services\AnalyticsService;
 use App\Services\TenantManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
@@ -131,16 +132,19 @@ class AnalyticsController extends Controller
         ]);
     }
 
-    /** @return array{0: int|null, 1: \Illuminate\Support\Collection<int, Tenant>, 2: string} */
+    /** @return array{0: int|null, 1: Collection<int, Tenant>, 2: string} */
     private function tenantContext(Request $request): array
     {
         if (! Schema::hasTable('tenants')) {
+            abort_unless($request->user()?->isSuperAdmin(), 403);
+
             return [null, collect(), 'all'];
         }
 
         $user = $request->user();
         $tenants = Tenant::query()->orderBy('name')->get(['id', 'name', 'slug', 'status', 'is_demo']);
         $selectedTenantId = app(TenantManager::class)->selectedTenant()?->id;
+        abort_if(! $user?->isSuperAdmin() && ! $selectedTenantId, 403);
         $filter = (string) $request->query('tenant_id', $selectedTenantId ?: 'all');
 
         if ($user?->isSuperAdmin() && $filter === 'all') {

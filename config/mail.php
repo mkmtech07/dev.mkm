@@ -15,6 +15,7 @@ return [
     */
 
     'default' => env('MAIL_MAILER', 'log'),
+    'storefront_reset' => env('SHOP_PASSWORD_RESET_MAILER'),
 
     /*
     |--------------------------------------------------------------------------

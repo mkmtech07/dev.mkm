@@ -3,6 +3,8 @@
 use App\Models\User;
 
 return [
+    // Keep existing installations open by default; deployments can disable signup.
+    'registration_enabled' => env('REGISTRATION_ENABLED', true),
 
     /*
     |--------------------------------------------------------------------------

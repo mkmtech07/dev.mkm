@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Existing uploaded SVGs remain on disk but cannot execute on this origin.
+    RewriteRule ^(?:assets/images|storage/media-library)/.*\.svg$ - [F,NC,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

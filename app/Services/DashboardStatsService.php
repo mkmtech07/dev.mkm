@@ -6,8 +6,8 @@ use App\Models\ActivityLog;
 use App\Models\AdminNotification;
 use App\Models\Blog;
 use App\Models\BrokenLink;
-use App\Models\ClientProject;
 use App\Models\ClientHandoverNote;
+use App\Models\ClientProject;
 use App\Models\ClientRequirement;
 use App\Models\ContactMessage;
 use App\Models\CustomErrorPage;
@@ -372,6 +372,9 @@ class DashboardStatsService
         }
 
         $tenantId = $this->analyticsTenantId($user);
+        if (! $user?->isSuperAdmin() && ! $tenantId) {
+            return [];
+        }
         $totalVisitors = $this->safeCount(VisitorSession::class, fn (Builder $query) => $query->forTenant($tenantId));
         $todayVisitors = $this->safeCount(VisitorSession::class, fn (Builder $query) => $query
             ->forTenant($tenantId)
@@ -772,14 +775,14 @@ class DashboardStatsService
     }
 
     /**
-     * @param class-string<Model> $model
+     * @param  class-string<Model>  $model
      */
     private function modelReady(string $model): bool
     {
         try {
             return class_exists($model)
                 && is_subclass_of($model, Model::class)
-                && $this->tableExists((new $model())->getTable());
+                && $this->tableExists((new $model)->getTable());
         } catch (Throwable) {
             return false;
         }
@@ -795,7 +798,7 @@ class DashboardStatsService
     }
 
     /**
-     * @param class-string<Model> $model
+     * @param  class-string<Model>  $model
      */
     private function safeSum(string $model, string $column, ?callable $callback = null): float
     {
@@ -814,7 +817,7 @@ class DashboardStatsService
     }
 
     /**
-     * @param class-string<Model> $model
+     * @param  class-string<Model>  $model
      * @return array<int, array<string, mixed>>
      */
     private function safeLatest(string $model, int $limit, ?callable $callback, callable $map): array
@@ -844,6 +847,9 @@ class DashboardStatsService
     {
         try {
             $tenantId = $this->analyticsTenantId($user);
+            if (! $user?->isSuperAdmin() && ! $tenantId) {
+                return [];
+            }
 
             return PageView::query()
                 ->forTenant($tenantId)
@@ -1005,7 +1011,7 @@ class DashboardStatsService
     }
 
     /**
-     * @param array<int, array<string, mixed>> $items
+     * @param  array<int, array<string, mixed>>  $items
      * @return array<string, mixed>
      */
     private function section(string $title, string $icon, string $route, string $empty, array $items): array

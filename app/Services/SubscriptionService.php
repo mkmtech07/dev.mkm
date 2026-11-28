@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class SubscriptionService
 {
@@ -189,9 +190,36 @@ class SubscriptionService
         return $this->updateSubscriptionPaymentStatus($subscription);
     }
 
+    public function prepareAccessPeriod(array $data, ?TenantSubscription $existing = null): array
+    {
+        $subscription = new TenantSubscription(array_replace($existing?->getAttributes() ?? [], $data));
+        if (! $subscription->usesEntitlementTerms()) {
+            return $data;
+        }
+
+        $start = $subscription->start_date ?? today();
+        $type = $subscription->accessType();
+        $expiry = $subscription->accessExpiry();
+        if ($type === 'trial' && ! $expiry && ! $subscription->access_paused
+            && in_array($subscription->status, ['active', 'due', 'trial'], true)) {
+            throw ValidationException::withMessages(['trial_ends_at' => 'Enter a trial end date or a subscription end date.']);
+        }
+        if ($expiry?->lt($start)) {
+            throw ValidationException::withMessages(['start_date' => 'The start date must be on or before the access expiry date.']);
+        }
+
+        $data['start_date'] = $start->toDateString();
+        if (! $expiry && isset(TenantSubscription::RECURRING_DAYS[$type])) {
+            $days = $subscription->plan?->duration_days ?: TenantSubscription::RECURRING_DAYS[$type];
+            $data['end_date'] = $start->copy()->addDays($days - 1)->toDateString();
+        }
+
+        return $data;
+    }
+
     public function updateSubscriptionPaymentStatus(TenantSubscription $subscription): TenantSubscription
     {
-        if ($subscription->status !== 'cancelled') {
+        if (! in_array($subscription->status, ['cancelled', 'expired'], true)) {
             $dueAmount = (float) $subscription->due_amount;
             $isPastEndDate = $subscription->end_date
                 && $subscription->end_date->lt(today());
@@ -201,7 +229,8 @@ class SubscriptionService
             } elseif ($isPastEndDate && $dueAmount <= 0) {
                 $subscription->status = 'expired';
             } elseif ($subscription->status !== 'trial') {
-                if ($dueAmount > 0 && in_array($subscription->status, ['pending', 'active', 'due', 'overdue'], true)) {
+                if ($dueAmount > 0 && in_array($subscription->status, ['pending', 'active', 'due', 'overdue'], true)
+                    && ($subscription->status !== 'pending' || ! $subscription->usesEntitlementTerms())) {
                     $subscription->status = 'due';
                 } elseif ($dueAmount <= 0 && in_array($subscription->status, ['pending', 'due', 'overdue'], true)) {
                     $subscription->status = 'active';
@@ -226,12 +255,13 @@ class SubscriptionService
                     ? $subscription->end_date->copy()->addDay()
                     : today());
 
-            $durationDays = $plan?->duration_days ?: $this->durationDaysForCycle($plan?->billing_cycle ?: 'monthly');
-            $end = $durationDays ? $start->copy()->addDays($durationDays) : null;
+            $cycle = $plan?->billing_cycle ?? 'monthly';
+            $durationDays = $cycle === 'lifetime' ? null : ($plan?->duration_days ?: $this->durationDaysForCycle($cycle));
+            $end = $durationDays ? $start->copy()->addDays($durationDays - 1) : null;
             $amount = (float) ($plan?->price ?? $subscription->amount);
             $totals = $this->calculateTotals($amount, 0, 0, 0);
 
-            if ($subscription->status !== 'cancelled') {
+            if ($subscription->status !== 'cancelled' && ($start->lte(today()) || $subscription->isPastEndDate())) {
                 $subscription->update(['status' => 'expired']);
             }
 
@@ -250,6 +280,7 @@ class SubscriptionService
                 'status' => 'active',
                 'payment_status' => $totals['payment_status'],
                 'auto_renew' => $subscription->auto_renew,
+                'access_paused' => $subscription->access_paused,
                 'notes' => 'Renewed from '.$subscription->subscription_number.'.',
                 'created_by' => Auth::id(),
             ]);
@@ -377,14 +408,7 @@ class SubscriptionService
 
     private function durationDaysForCycle(string $cycle): ?int
     {
-        return match ($cycle) {
-            'monthly' => 30,
-            'quarterly' => 90,
-            'half_yearly' => 182,
-            'yearly' => 365,
-            'lifetime' => null,
-            default => 30,
-        };
+        return TenantSubscription::RECURRING_DAYS[$cycle === 'yearly' ? 'annual' : $cycle] ?? 30;
     }
 
     private function generateUniqueNumber(string $table, string $column, string $prefix): string

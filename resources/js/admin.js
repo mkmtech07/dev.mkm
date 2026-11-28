@@ -1,9 +1,44 @@
 import * as bootstrap from 'bootstrap';
+import { renderHtmlPreviews } from './admin/htmlPreview';
 
 window.bootstrap = bootstrap;
+renderHtmlPreviews();
+
+const posTerminal = document.querySelector('#pos-app');
+if (posTerminal) {
+    import('./admin/pos/mount').then(({ mountPos }) => mountPos(posTerminal)).catch(() => {
+        posTerminal.textContent = 'The selling screen could not load. Reload this page to try again.';
+    });
+}
+
+const quotationPage = document.querySelector('[data-quotation-form], [data-quotation-summary]');
+if (quotationPage) {
+    import('./admin/quotations').then(({ mountQuotation }) => mountQuotation(quotationPage)).catch(() => {
+        const status = quotationPage.querySelector('[role="status"]');
+        if (status) status.textContent = 'Quotation tools could not load. Reload the page to try again.';
+    });
+}
+
+const crmBoard = document.querySelector('[data-crm-board]');
+if (crmBoard) {
+    import('./admin/crm/mount').then(({ mountPipeline }) => mountPipeline(crmBoard)).catch(() => {
+        crmBoard.querySelector('[role="status"]').textContent = 'The pipeline could not load. Reload the page to try again.';
+    });
+}
 
 const sidebarToggle = document.querySelector('[data-sidebar-toggle]');
 const sidebarOverlay = document.querySelector('[data-sidebar-overlay]');
+const sidebar = document.querySelector('.admin-sidebar');
+const activeMenuItem = sidebar?.querySelector('[aria-current]') ?? sidebar?.querySelector('.admin-menu-toggle.active');
+
+if (activeMenuItem) {
+    const sidebarBottom = sidebar.getBoundingClientRect().bottom;
+    const itemBottom = activeMenuItem.getBoundingClientRect().bottom;
+
+    if (itemBottom > sidebarBottom) {
+        sidebar.scrollTop += itemBottom - sidebarBottom + 12;
+    }
+}
 
 const closeSidebar = () => document.body.classList.remove('sidebar-open');
 

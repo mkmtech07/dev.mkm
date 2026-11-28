@@ -6,11 +6,16 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Illuminate\Validation\ValidationException;
 
 class PublicImage
 {
     public static function store(UploadedFile $image, string $directory): string
     {
+        $extension = strtolower($image->getClientOriginalExtension());
+        if (! SafeMedia::isImageExtension($extension) || ! SafeMedia::isSafeFile($image->getRealPath(), $extension)) {
+            throw ValidationException::withMessages(['image' => 'The image content does not match an allowed raster format.']);
+        }
         $directory = trim($directory, '/\\');
 
         if ($directory === '' || str_contains($directory, '..')) {
@@ -22,7 +27,6 @@ class PublicImage
 
         File::ensureDirectoryExists($destination);
 
-        $extension = strtolower($image->getClientOriginalExtension());
         $filename = Str::uuid().($extension !== '' ? ".{$extension}" : '');
 
         $image->move($destination, $filename);

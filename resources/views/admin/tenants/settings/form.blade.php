@@ -30,7 +30,7 @@
                         @if($setting->logo)
                             <div class="mb-2"><img class="img-fluid rounded border" src="{{ asset($setting->logo) }}" alt="Tenant logo" style="max-height: 80px;"></div>
                         @endif
-                        <input class="form-control @error('logo') is-invalid @enderror" id="logo" name="logo" type="file" accept=".jpg,.jpeg,.png,.webp,.svg">
+                        <input class="form-control @error('logo') is-invalid @enderror" id="logo" name="logo" type="file" accept=".jpg,.jpeg,.png,.webp">
                         @error('logo') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                     <div class="col-md-6">
@@ -38,7 +38,7 @@
                         @if($setting->favicon)
                             <div class="mb-2"><img class="rounded border" src="{{ asset($setting->favicon) }}" alt="Tenant favicon" width="48" height="48"></div>
                         @endif
-                        <input class="form-control @error('favicon') is-invalid @enderror" id="favicon" name="favicon" type="file" accept=".jpg,.jpeg,.png,.ico,.webp,.svg">
+                        <input class="form-control @error('favicon') is-invalid @enderror" id="favicon" name="favicon" type="file" accept=".jpg,.jpeg,.png,.ico,.webp">
                         @error('favicon') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                 </div>
@@ -66,11 +66,7 @@
                     <textarea class="form-control font-monospace @error('custom_css') is-invalid @enderror" id="custom_css" name="custom_css" rows="6">{{ old('custom_css', $setting->custom_css) }}</textarea>
                     @error('custom_css') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
-                <div>
-                    <label class="form-label" for="custom_js">Custom JavaScript</label>
-                    <textarea class="form-control font-monospace @error('custom_js') is-invalid @enderror" id="custom_js" name="custom_js" rows="6">{{ old('custom_js', $setting->custom_js) }}</textarea>
-                    @error('custom_js') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                </div>
+                <p class="text-secondary small mb-0">Custom JavaScript is disabled.</p>
             </div>
         </div>
     </div>

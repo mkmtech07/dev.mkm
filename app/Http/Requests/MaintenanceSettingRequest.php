@@ -60,7 +60,7 @@ class MaintenanceSettingRequest extends FormRequest
             'mode' => ['required', Rule::in(MaintenanceSetting::MODES)],
             'title' => ['nullable', 'string', 'max:255'],
             'message' => ['nullable', 'string'],
-            'image' => ['nullable', File::image(allowSvg: true)->max(2048), 'mimes:jpg,jpeg,png,webp,svg'],
+            'image' => ['nullable', File::image()->max(2048), 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp'],
             ...MediaPicker::validationRules(['image']),
             'button_text' => ['nullable', 'string', 'max:255'],
             'button_url' => ['nullable', 'string', 'max:500', $this->safeUrl(...)],

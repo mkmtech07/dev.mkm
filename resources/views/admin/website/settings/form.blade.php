@@ -11,14 +11,14 @@
                 </div>
 
                 <div class="row g-4">
-                    @foreach (['logo' => ['Main logo', 'JPG, PNG, WebP, or SVG. Max 2 MB.'], 'white_logo' => ['White logo', 'For dark backgrounds. Max 2 MB.'], 'favicon' => ['Favicon', 'JPG, PNG, ICO, WebP, or SVG. Max 1 MB.'], 'og_image' => ['Default OG image', 'JPG, PNG, or WebP. Max 2 MB.']] as $field => [$label, $help])
+                    @foreach (['logo' => ['Main logo', 'JPG, PNG, or WebP. Max 2 MB.'], 'white_logo' => ['White logo', 'For dark backgrounds. Max 2 MB.'], 'favicon' => ['Favicon', 'JPG, PNG, ICO, or WebP. Max 1 MB.'], 'og_image' => ['Default OG image', 'JPG, PNG, or WebP. Max 2 MB.']] as $field => [$label, $help])
                         <div class="col-md-6">
                             <label class="form-label" for="{{ $field }}">{{ $label }}</label>
                             <div class="bg-light border rounded p-3 mb-2 text-center">
                                 <img id="{{ $field }}-preview" class="image-preview {{ $websiteSetting->{$field} ? '' : 'd-none' }}" @if ($websiteSetting->{$field}) src="{{ asset($websiteSetting->{$field}) }}" @endif alt="{{ $label }} preview">
                                 <span id="{{ $field }}-empty" class="small text-secondary {{ $websiteSetting->{$field} ? 'd-none' : '' }}">No image uploaded</span>
                             </div>
-                            <input class="form-control @error($field) is-invalid @enderror" id="{{ $field }}" name="{{ $field }}" type="file" data-image-input data-preview="{{ $field }}-preview" data-empty="{{ $field }}-empty" accept="{{ $field === 'favicon' ? '.jpg,.jpeg,.png,.ico,.webp,.svg' : ($field === 'og_image' ? '.jpg,.jpeg,.png,.webp' : '.jpg,.jpeg,.png,.webp,.svg') }}">
+                            <input class="form-control @error($field) is-invalid @enderror" id="{{ $field }}" name="{{ $field }}" type="file" data-image-input data-preview="{{ $field }}-preview" data-empty="{{ $field }}-empty" accept="{{ $field === 'favicon' ? '.jpg,.jpeg,.png,.ico,.webp' : '.jpg,.jpeg,.png,.webp' }}">
                             <div class="form-text">{{ $help }}</div>
                             @error($field)<div class="invalid-feedback">{{ $message }}</div>@enderror
                             @include('admin.components.media-picker', [
@@ -63,8 +63,8 @@
         </div>
 
         <div class="card content-card">
-            <div class="card-header"><h2 class="h5 mb-1">5. Custom Code</h2><p class="small text-secondary mb-0">Advanced global CSS and JavaScript. Script/style tags are not needed.</p></div>
-            <div class="card-body p-4"><div class="mb-3"><label class="form-label" for="custom_css">Custom CSS</label><textarea class="form-control font-monospace @error('custom_css') is-invalid @enderror" id="custom_css" name="custom_css" rows="9" spellcheck="false">{{ old('custom_css', $websiteSetting->custom_css) }}</textarea>@error('custom_css')<div class="invalid-feedback">{{ $message }}</div>@enderror</div><div><label class="form-label" for="custom_js">Custom JavaScript</label><textarea class="form-control font-monospace @error('custom_js') is-invalid @enderror" id="custom_js" name="custom_js" rows="9" spellcheck="false">{{ old('custom_js', $websiteSetting->custom_js) }}</textarea>@error('custom_js')<div class="invalid-feedback">{{ $message }}</div>@enderror</div></div>
+            <div class="card-header"><h2 class="h5 mb-1">5. Custom CSS</h2><p class="small text-secondary mb-0">Custom CSS is managed by platform administrators. Custom JavaScript is disabled.</p></div>
+            <div class="card-body p-4"><label class="form-label" for="custom_css">Custom CSS</label><textarea class="form-control font-monospace @error('custom_css') is-invalid @enderror" id="custom_css" name="custom_css" rows="9" spellcheck="false" @disabled(! auth()->user()?->isSuperAdmin())>{{ old('custom_css', $websiteSetting->custom_css) }}</textarea>@error('custom_css')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
         </div>
     </div>
 

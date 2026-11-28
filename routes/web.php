@@ -4,12 +4,35 @@ use App\Http\Controllers\Admin\AboutSectionController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AdminHelpController;
 use App\Http\Controllers\Admin\AnalyticsController;
+use App\Http\Controllers\Admin\AccountingController;
+use App\Http\Controllers\Admin\FinancialReportController;
+use App\Services\Accounting\FinancialReports;
+use App\Http\Controllers\Admin\OperatingDocumentController;
 use App\Http\Controllers\Admin\Api\AdminNotificationApiController;
 use App\Http\Controllers\Admin\Api\MediaPickerController;
 use App\Http\Controllers\Admin\BlogCategoryController;
 use App\Http\Controllers\Admin\BlogController;
 use App\Http\Controllers\Admin\BrokenLinkController;
 use App\Http\Controllers\Admin\BackupController;
+use App\Http\Controllers\Admin\BusinessBranchController;
+use App\Http\Controllers\Admin\Billing\BillingSettingsController;
+use App\Http\Controllers\Admin\Billing\CatalogController;
+use App\Http\Controllers\Admin\Billing\SalesInvoiceController;
+use App\Http\Controllers\Admin\Billing\SalesLedgerController;
+use App\Http\Controllers\Admin\Billing\SalesReportController;
+use App\Http\Controllers\Admin\Inventory\InventoryDirectoryController;
+use App\Http\Controllers\Admin\Inventory\InventoryReportController;
+use App\Http\Controllers\Admin\Inventory\PurchaseController;
+use App\Http\Controllers\Admin\Inventory\StockController;
+use App\Http\Controllers\Admin\Pos\HistoryController as PosHistoryController;
+use App\Http\Controllers\Admin\Pos\RegisterController as PosRegisterController;
+use App\Http\Controllers\Admin\Pos\SellingController as PosSellingController;
+use App\Http\Controllers\Admin\BusinessCustomerController;
+use App\Http\Controllers\Admin\BusinessPlanController;
+use App\Http\Controllers\Admin\BusinessMemberController;
+use App\Http\Controllers\Admin\BusinessSettingsController;
+use App\Http\Controllers\Admin\BusinessWorkspaceController;
+use App\Http\Controllers\Admin\QuotationController;
 use App\Http\Controllers\Admin\ClientHandoverNoteController;
 use App\Http\Controllers\Admin\ClientProjectController;
 use App\Http\Controllers\Admin\ClientRequirementController;
@@ -87,6 +110,9 @@ use App\Http\Controllers\Public\PortfolioController as PublicPortfolioController
 use App\Http\Controllers\PublicLeadController;
 use App\Http\Controllers\PublicNewsletterSubscriberController;
 use App\Http\Controllers\PublicSeoController;
+use App\Http\Controllers\Admin\ModuleManagerController;
+use App\Http\Middleware\RequireBusinessModule;
+use App\Http\Middleware\RequireSelectedBusiness;
 use App\Models\AboutSection;
 use App\Models\Blog;
 use App\Models\Faq;
@@ -321,6 +347,11 @@ Route::get('/handover/{handoverNo}/{token}', [ClientHandoverNoteController::clas
     ->where('token', '[A-Za-z0-9]+')
     ->name('client-handover-notes.public.show');
 
+Route::get('/contact-messages/csrf-token', function (Request $request) {
+    return response()->json(['token' => $request->session()->token()])
+        ->header('Cache-Control', 'no-store, private');
+})->name('frontend.contact-messages.csrf-token');
+
 Route::post('/contact-messages', [FrontendContactMessageController::class, 'store'])
     ->middleware('throttle:6,1')
     ->name('frontend.contact-messages.store');
@@ -422,8 +453,217 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::prefix('admin')->name('admin.')->group(function () {
-        Route::redirect('/', '/admin/dashboard')->name('index');
+        Route::get('/', [BusinessWorkspaceController::class, 'home'])->name('index');
         Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.view')->name('dashboard');
+
+        Route::prefix('business')->name('business.')->group(function (): void {
+            Route::get('/', [BusinessWorkspaceController::class, 'dashboard'])->name('dashboard');
+            Route::post('/switch', [BusinessWorkspaceController::class, 'switch'])->name('switch');
+
+            Route::prefix('{tenant}')->scopeBindings()->middleware(RequireSelectedBusiness::class)->group(function (): void {
+                require __DIR__.'/business_ecommerce.php';
+                require __DIR__.'/business_crm.php';
+                require __DIR__.'/business_hr.php';
+                require __DIR__.'/business_payroll.php';
+                require __DIR__.'/business_erp.php';
+
+                Route::post('/branch/switch', [BusinessWorkspaceController::class, 'switchBranch'])->name('branch.switch');
+                Route::middleware(RequireBusinessModule::class.':branches')->group(function (): void {
+                    Route::middleware('can:manageBusinessBranches,tenant')->group(function (): void {
+                        Route::resource('branches', BusinessBranchController::class)->only(['create', 'store', 'edit', 'update']);
+                        Route::patch('/branches/{branch}/status', [BusinessBranchController::class, 'changeStatus'])->name('branches.status');
+                        Route::patch('/branches/{branch}/primary', [BusinessBranchController::class, 'makePrimary'])->name('branches.primary');
+                    });
+                    Route::resource('branches', BusinessBranchController::class)->only(['index', 'show']);
+                });
+
+                Route::middleware(RequireBusinessModule::class.':customers')->where(['customer' => '[0-9]+'])->group(function (): void {
+                    Route::resource('customers', BusinessCustomerController::class)->except('destroy');
+                    Route::patch('/customers/{customer}/status', [BusinessCustomerController::class, 'changeStatus'])->name('customers.status');
+                });
+                Route::get('/plan', BusinessPlanController::class)->can('viewBusinessPlan', 'tenant')->name('plan');
+
+                Route::prefix('billing')->name('billing.')->middleware(RequireBusinessModule::class.':billing')
+                    ->where(['item' => '[0-9]+', 'invoice' => '[0-9]+', 'payment' => '[0-9]+', 'credit' => '[0-9]+', 'format' => 'print|pdf'])
+                    ->group(function (): void {
+                        Route::resource('items', CatalogController::class)->only(['index', 'create', 'store', 'edit', 'update']);
+                        Route::resource('invoices', SalesInvoiceController::class)->except('destroy');
+                        Route::post('invoices/{invoice}/issue', [SalesInvoiceController::class, 'issue'])->name('invoices.issue');
+                        Route::get('invoices/{invoice}/document/{format}', [SalesInvoiceController::class, 'document'])->name('invoices.document');
+                        Route::get('payments', [SalesLedgerController::class, 'payments'])->name('payments.index');
+                        Route::post('invoices/{invoice}/payments', [SalesLedgerController::class, 'payment'])->name('payments.store');
+                        Route::post('invoices/{invoice}/payments/{payment}/reverse', [SalesLedgerController::class, 'reverse'])->name('payments.reverse');
+                        Route::get('payments/{payment}/document/{format}', [SalesLedgerController::class, 'receipt'])->name('payments.document');
+                        Route::get('credit-notes', [SalesLedgerController::class, 'credits'])->name('credits.index');
+                        Route::post('invoices/{invoice}/credit-notes', [SalesLedgerController::class, 'credit'])->name('credits.store');
+                        Route::get('credit-notes/{credit}/document/{format}', [SalesLedgerController::class, 'creditDocument'])->name('credits.document');
+                        Route::get('reports', [SalesReportController::class, 'index'])->name('reports.index');
+                        Route::get('reports/export', [SalesReportController::class, 'export'])->name('reports.export');
+                        Route::get('settings', [BillingSettingsController::class, 'edit'])->name('settings');
+                        Route::put('settings', [BillingSettingsController::class, 'update'])->name('settings.update');
+                    });
+
+                Route::prefix('inventory')->name('inventory.')->middleware(RequireBusinessModule::class.':inventory')
+                    ->where(['record' => '[0-9]+', 'item' => '[0-9]+'])->group(function (): void {
+                        Route::resource('items', CatalogController::class)->only(['index', 'create', 'store', 'edit', 'update']);
+                        foreach (['stock', 'movements', 'reports'] as $page) {
+                            Route::get($page, [InventoryReportController::class, 'index'])->name($page.'.index');
+                            Route::get($page.'/export', [InventoryReportController::class, 'export'])->name($page.'.export');
+                        }
+                        Route::get('warehouses/{record?}', [InventoryDirectoryController::class, 'warehouses'])->name('warehouses.show');
+                        Route::post('warehouses', [InventoryDirectoryController::class, 'saveWarehouse'])->name('warehouses.store');
+                        Route::put('warehouses/{record}', [InventoryDirectoryController::class, 'saveWarehouse'])->name('warehouses.update');
+                        Route::get('adjustments', [StockController::class, 'adjustments'])->name('adjustments.index');
+                        Route::post('adjustments', [StockController::class, 'adjust'])->name('adjustments.store');
+                        Route::get('transfers/{record?}', [StockController::class, 'transfers'])->name('transfers.show');
+                        Route::post('transfers', [StockController::class, 'draftTransfer'])->name('transfers.store');
+                        Route::post('transfers/{record}/{action}', [StockController::class, 'transferAction'])
+                            ->whereIn('action', ['dispatch', 'receive', 'cancel'])->name('transfers.action');
+                        Route::post('sales-invoices/{record}/returns', [StockController::class, 'restock'])
+                            ->middleware(RequireBusinessModule::class.':billing')->name('sales-returns.store');
+                    });
+                Route::prefix('purchases')->name('purchases.')->middleware(RequireBusinessModule::class.':purchases')
+                    ->where(['record' => '[0-9]+'])->group(function (): void {
+                        Route::get('suppliers/{record?}', [InventoryDirectoryController::class, 'suppliers'])->name('suppliers.show');
+                        Route::post('suppliers', [InventoryDirectoryController::class, 'saveSupplier'])->name('suppliers.store');
+                        Route::put('suppliers/{record}', [InventoryDirectoryController::class, 'saveSupplier'])->name('suppliers.update');
+                        Route::get('reports', [InventoryReportController::class, 'index'])->name('reports.index');
+                        Route::get('reports/export', [InventoryReportController::class, 'export'])->name('reports.export');
+                        Route::get('{section}/{record}', [PurchaseController::class, 'index'])
+                            ->whereIn('section', array_keys(PurchaseController::SECTIONS))->name('documents.show');
+                        Route::get('{section}', [PurchaseController::class, 'index'])
+                            ->whereIn('section', array_keys(PurchaseController::SECTIONS))->name('documents.index');
+                        Route::post('orders', [PurchaseController::class, 'order'])->name('orders.store');
+                        Route::post('orders/{record}/receive', [PurchaseController::class, 'receive'])->name('receipts.store');
+                        Route::post('orders/{record}/{action}', [PurchaseController::class, 'orderAction'])->whereIn('action', ['confirm', 'cancel'])->name('orders.action');
+                        Route::post('receipts/{record}/returns', [PurchaseController::class, 'returnGoods'])->name('returns.store');
+                        Route::post('invoices', [PurchaseController::class, 'invoice'])->name('invoices.store');
+                        Route::get('invoices/{record}/print', [PurchaseController::class, 'print'])->name('invoices.print');
+                        Route::post('invoices/{record}/payments', [PurchaseController::class, 'payment'])->name('payments.store');
+                    });
+
+                Route::prefix('accounting')->name('accounting.')->middleware(RequireBusinessModule::class.':accounting')
+                    ->where(['record' => '[0-9]+'])->group(function (): void {
+                        Route::get('/', [FinancialReportController::class, 'show'])->name('dashboard');
+                        Route::get('reports/{report}', [FinancialReportController::class, 'show'])->whereIn('report', array_keys(FinancialReportController::PAGES))->name('report');
+                        Route::get('reports/{report}/export', [FinancialReportController::class, 'export'])->whereIn('report', array_keys(FinancialReportController::PAGES))->name('export');
+                        Route::post('reconcile/{record}', [FinancialReportController::class, 'reconcile'])->name('reconcile');
+                        Route::post('reconciliation/catch-up', [AccountingController::class, 'catchUp'])->name('catch-up');
+                        Route::get('reconciliation/history/{table}', [FinancialReportController::class, 'historical'])
+                            ->whereIn('table', array_keys(FinancialReports::HISTORICAL))->name('historical');
+                        Route::post('reconciliation/{record}/historical', [AccountingController::class, 'acknowledge'])->name('acknowledge');
+                        Route::post('reconciliation/{record}/drawer-variance', [AccountingController::class, 'variance'])->name('variance');
+                        Route::get('settings', [AccountingController::class, 'settings'])->name('settings');
+                        Route::post('settings/prepare', [AccountingController::class, 'setup'])->name('prepare');
+                        Route::post('settings/initialize', [AccountingController::class, 'initialize'])->name('initialize');
+                        Route::post('settings/preview', [AccountingController::class, 'preview'])->name('preview');
+                        Route::post('settings/limits', [AccountingController::class, 'limits'])->name('limits');
+                        Route::post('settings/years', [AccountingController::class, 'year'])->name('years.store');
+                        Route::post('settings/years/{record}', [AccountingController::class, 'closeYear'])->whereNumber('record')->name('years.update');
+                        Route::post('settings/periods/{record}', [AccountingController::class, 'period'])->name('periods.update');
+                        Route::post('settings/mappings', [AccountingController::class, 'mapping'])->name('mappings.store');
+                        Route::get('accounts/{record?}', [AccountingController::class, 'accounts'])->name('accounts');
+                        Route::post('accounts/{record?}', [AccountingController::class, 'saveAccount'])->name('accounts.store');
+                        Route::get('journals', [AccountingController::class, 'index'])->name('journals');
+                        Route::get('journals/create', [AccountingController::class, 'form'])->name('journal.create');
+                        Route::get('journals/{record}', [AccountingController::class, 'journal'])->name('journal');
+                        Route::get('journals/{record}/edit', [AccountingController::class, 'form'])->name('journal.edit');
+                        Route::get('journals/{record}/attachment', [AccountingController::class, 'download'])->name('journal.attachment');
+                        Route::post('journals/{record?}', [AccountingController::class, 'saveJournal'])->name('journal.store');
+                        Route::post('journals/{record}/{action}', [AccountingController::class, 'journalAction'])->whereIn('action', ['post', 'reverse'])->name('journal.action');
+                    });
+                Route::prefix('expenses')->name('expenses.')->middleware(RequireBusinessModule::class.':expenses')
+                    ->where(['kind' => 'expense|income', 'record' => '[0-9]+'])->group(function (): void {
+                        Route::get('{kind}', [OperatingDocumentController::class, 'index'])->name('index');
+                        Route::get('{kind}/export', [OperatingDocumentController::class, 'export'])->name('export');
+                        Route::post('{kind}/categories', [OperatingDocumentController::class, 'category'])->name('categories.store');
+                        Route::get('{kind}/create', [OperatingDocumentController::class, 'form'])->name('create');
+                        Route::post('{kind}/{record?}', [OperatingDocumentController::class, 'save'])->name('store');
+                        Route::get('{kind}/{record}', [OperatingDocumentController::class, 'show'])->name('show');
+                        Route::get('{kind}/{record}/edit', [OperatingDocumentController::class, 'form'])->name('edit');
+                        Route::get('{kind}/{record}/attachment', [OperatingDocumentController::class, 'download'])->name('attachment');
+                        Route::post('{kind}/{record}/payments/{payment}/reverse', [OperatingDocumentController::class, 'reversePayment'])
+                            ->whereNumber('payment')->name('payment.reverse');
+                        Route::post('{kind}/{record}/{action}', [OperatingDocumentController::class, 'action'])
+                            ->whereIn('action', ['approve', 'pay', 'reverse', 'cancel'])->name('action');
+                    });
+
+                Route::prefix('quotations')->name('quotations.')->middleware(RequireBusinessModule::class.':quotations')
+                    ->where(['quotation' => '[0-9]+'])->group(function (): void {
+                        Route::get('/', [QuotationController::class, 'index'])->name('index');
+                        Route::get('create', [QuotationController::class, 'form'])->name('create');
+                        Route::post('/', [QuotationController::class, 'save'])->name('store');
+                        Route::get('reports', [QuotationController::class, 'report'])->name('reports');
+                        Route::get('reports/export', [QuotationController::class, 'export'])->name('export');
+                        Route::get('settings', [QuotationController::class, 'settings'])->name('settings');
+                        Route::put('settings', [QuotationController::class, 'saveSettings'])->name('settings.update');
+                        Route::get('lookup/{directory}', [QuotationController::class, 'lookup'])->whereIn('directory', ['items', 'customers'])->name('lookup');
+                        Route::post('customers', [QuotationController::class, 'createCustomer'])->name('customers.store');
+                        Route::post('preview', [QuotationController::class, 'preview'])->name('preview');
+                        Route::get('{quotation}', [QuotationController::class, 'show'])->name('show');
+                        Route::get('{quotation}/edit', [QuotationController::class, 'form'])->name('edit');
+                        Route::put('{quotation}', [QuotationController::class, 'save'])->name('update');
+                        Route::get('{quotation}/document/{format}', [QuotationController::class, 'document'])->whereIn('format', ['print', 'pdf'])->name('document');
+                        Route::post('{quotation}/{action}', [QuotationController::class, 'action'])
+                            ->whereIn('action', ['finalize', 'send', 'accept', 'reject', 'cancel', 'expire', 'duplicate', 'revise', 'convert'])->name('action');
+                    });
+
+                Route::prefix('pos')->name('pos.')->where(['record' => '[0-9]+'])->group(function (): void {
+                    // Shift recovery remains reachable after entitlement expiry.
+                    Route::get('shifts', [PosRegisterController::class, 'shifts'])->name('shifts.index');
+                    Route::get('shifts/{record}', [PosRegisterController::class, 'shift'])->name('shifts.show');
+                    Route::post('shifts/{record}/close', [PosRegisterController::class, 'close'])->name('shifts.close');
+
+                    Route::middleware(RequireBusinessModule::class.':pos')->group(function (): void {
+                        Route::get('/', [PosSellingController::class, 'sell'])->name('sell');
+                        Route::get('products', [PosSellingController::class, 'products'])->name('products');
+                        Route::get('barcode', [PosSellingController::class, 'barcode'])->name('barcode');
+                        Route::get('customers', [PosSellingController::class, 'customers'])->name('customers');
+                        Route::post('customers', [PosSellingController::class, 'createCustomer'])->name('customers.store');
+                        Route::post('quote', [PosSellingController::class, 'quote'])->name('quote');
+                        Route::post('checkout', [PosSellingController::class, 'complete'])->name('checkout');
+
+                        Route::get('counters', [PosRegisterController::class, 'counters'])->name('counters.index');
+                        Route::get('counters/create', [PosRegisterController::class, 'counterForm'])->name('counters.create');
+                        Route::post('counters', [PosRegisterController::class, 'saveCounter'])->name('counters.store');
+                        Route::get('counters/{record}', [PosRegisterController::class, 'counter'])->name('counters.show');
+                        Route::get('counters/{record}/edit', [PosRegisterController::class, 'counterForm'])->name('counters.edit');
+                        Route::put('counters/{record}', [PosRegisterController::class, 'saveCounter'])->name('counters.update');
+                        Route::post('shifts', [PosRegisterController::class, 'open'])->name('shifts.open');
+                        Route::get('shifts/{record}/print', [PosRegisterController::class, 'printShift'])->name('shifts.print');
+                        Route::post('shifts/{record}/movements', [PosRegisterController::class, 'movement'])->name('shifts.movements');
+
+                        Route::get('held-bills', [PosSellingController::class, 'heldBills'])->name('holds.index');
+                        Route::post('held-bills', [PosSellingController::class, 'hold'])->name('holds.save');
+                        Route::get('held-bills/{record}', [PosSellingController::class, 'resume'])->name('holds.resume');
+                        Route::post('held-bills/{record}/cancel', [PosSellingController::class, 'cancel'])->name('holds.cancel');
+                        Route::get('discount-approvals', [PosSellingController::class, 'approvals'])->name('approvals.index');
+                        Route::post('discount-approvals', [PosSellingController::class, 'requestApproval'])->name('approval.request');
+                        Route::post('discount-approvals/{record}', [PosSellingController::class, 'approve'])->name('approvals.approve');
+
+                        Route::get('transactions', [PosHistoryController::class, 'transactions'])->name('transactions.index');
+                        Route::get('transactions/{record}', [PosHistoryController::class, 'transaction'])->name('transactions.show');
+                        Route::get('transactions/{record}/receipt', [PosHistoryController::class, 'receipt'])->name('transactions.receipt');
+                        Route::post('transactions/{record}/returns', [PosHistoryController::class, 'recordReturn'])->name('transactions.returns');
+                        Route::post('transactions/{record}/refunds', [PosHistoryController::class, 'refund'])->name('transactions.refunds');
+                        Route::get('reports', [PosHistoryController::class, 'report'])->name('reports.index');
+                        Route::get('reports/export', [PosHistoryController::class, 'export'])->name('reports.export');
+                        Route::get('settings', [PosRegisterController::class, 'settings'])->name('settings.edit');
+                        Route::put('settings', [PosRegisterController::class, 'saveSettings'])->name('settings.update');
+                    });
+                });
+
+                Route::get('/settings', [BusinessSettingsController::class, 'edit'])
+                    ->can('manageBusinessSettings', 'tenant')->name('settings.edit');
+                Route::put('/settings', [BusinessSettingsController::class, 'update'])
+                    ->can('manageBusinessSettings', 'tenant')->name('settings.update');
+                Route::resource('members', BusinessMemberController::class)
+                    ->only(['index', 'store', 'edit', 'update'])
+                    ->parameters(['members' => 'membership'])
+                    ->middleware('can:manageBusinessMembers,tenant');
+            });
+        });
+
         Route::get('/help', [AdminHelpController::class, 'index'])
             ->middleware('permission:admin_help.view')
             ->name('help.index');
@@ -516,6 +756,13 @@ Route::middleware('auth')->group(function () {
                 ->middleware('permission:custom_error_pages.edit')
                 ->where('customErrorPage', '[0-9]{3}')
                 ->name('toggle-status');
+        });
+
+        Route::middleware('permission:module_manager.manage')->group(function (): void {
+            Route::get('/modules', [ModuleManagerController::class, 'index'])->name('modules.index');
+            Route::put('/tenants/{tenant}/modules', [ModuleManagerController::class, 'updateBusiness'])->name('tenants.modules.update');
+            Route::get('/subscription-plans/{subscriptionPlan}/modules', [ModuleManagerController::class, 'editPlan'])->name('subscription-plans.modules.edit');
+            Route::put('/subscription-plans/{subscriptionPlan}/modules', [ModuleManagerController::class, 'updatePlan'])->name('subscription-plans.modules.update');
         });
 
         Route::get('/subscriptions', SubscriptionDashboardController::class)
@@ -789,6 +1036,12 @@ Route::middleware('auth')->group(function () {
         Route::put('/tenants/{tenant}/settings', [TenantSettingController::class, 'update'])
             ->middleware('permission:tenants.settings')
             ->name('tenants.settings.update');
+        Route::prefix('tenants/{tenant}')->name('tenants.')->scopeBindings()->group(function (): void {
+            Route::resource('members', BusinessMemberController::class)
+                ->only(['index', 'store', 'edit', 'update'])
+                ->parameters(['members' => 'membership'])
+                ->middleware('permission:tenants.edit');
+        });
 
         Route::get('/demo-setup', [DemoSetupController::class, 'index'])
             ->middleware('permission:demo_setup.view')
@@ -1268,6 +1521,7 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+require __DIR__.'/shop.php';
 
 $frontendStaticPaths = [
     '/',

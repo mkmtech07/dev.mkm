@@ -42,8 +42,9 @@
                     <p class="small text-secondary mb-0">{{ $typeLabel }}</p>
                 </div>
                 <div class="card-body p-4">
-                    <article class="legal-preview-content">
-                        {!! $content !!}
+                    <article class="legal-preview-content" data-safe-html-preview>
+                        <textarea hidden data-preview-source>{{ $content }}</textarea>
+                        <div data-preview-target>Enable JavaScript to view the sanitized preview.</div>
                     </article>
                 </div>
             </div>

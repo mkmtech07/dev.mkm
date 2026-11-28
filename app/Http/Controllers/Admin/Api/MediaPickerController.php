@@ -42,7 +42,8 @@ class MediaPickerController extends Controller
             ->withQueryString();
 
         return response()->json([
-            'data' => $mediaFiles->getCollection()->map(fn (MediaFile $mediaFile) => MediaPicker::payload($mediaFile)),
+            'data' => $mediaFiles->getCollection()->filter(fn (MediaFile $mediaFile) => MediaPicker::isSelectable($mediaFile))
+                ->map(fn (MediaFile $mediaFile) => MediaPicker::payload($mediaFile))->values(),
             'meta' => [
                 'current_page' => $mediaFiles->currentPage(),
                 'last_page' => $mediaFiles->lastPage(),
@@ -54,7 +55,7 @@ class MediaPickerController extends Controller
 
     public function show(MediaFile $mediaFile): JsonResponse
     {
-        abort_unless($mediaFile->status && ! $mediaFile->trashed(), 404);
+        abort_unless($mediaFile->status && ! $mediaFile->trashed() && MediaPicker::isSelectable($mediaFile), 404);
 
         return response()->json([
             'data' => MediaPicker::payload($mediaFile),

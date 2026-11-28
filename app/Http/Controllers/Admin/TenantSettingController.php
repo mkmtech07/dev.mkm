@@ -34,7 +34,7 @@ class TenantSettingController extends Controller
             'locale' => config('app.locale', 'en'),
         ]);
 
-        $data = $request->safe()->except(self::IMAGE_FIELDS);
+        $data = $request->safe()->except(['custom_js', ...self::IMAGE_FIELDS]);
         $oldImages = [];
 
         foreach (self::IMAGE_FIELDS as $field) {

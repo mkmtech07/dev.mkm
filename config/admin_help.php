@@ -524,7 +524,7 @@ return [
                     'heading' => 'Deployment checklist',
                     'steps' => [
                         'Confirm server requirements, PHP extensions, database credentials, and writable storage.',
-                        'Run the installer only during first setup and create the first admin user.',
+                        'Run the installer only during first setup. Grant platform access separately from the server CLI.',
                         'Confirm the install lock exists after installation.',
                         'Create the storage link and run System Health.',
                         'Disable debug mode for production and take a backup after successful setup.',

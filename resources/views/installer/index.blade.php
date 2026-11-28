@@ -14,7 +14,7 @@
         <div>
             <span class="auth-kicker">Deployment</span>
             <h1>CMS installer</h1>
-            <p>Check the server, run safe setup actions, create the first administrator, and lock the installer.</p>
+            <p>Check the server, run setup actions, create an account, and lock the installer. Platform access must be granted separately from the server CLI.</p>
         </div>
         <a class="btn btn-outline-secondary" href="{{ route('login') }}">
             <i class="bi bi-box-arrow-in-right me-1"></i> Login
@@ -96,7 +96,7 @@
                     <hr>
 
                     <div class="mb-3">
-                        <label class="form-label" for="admin_name">Admin Name</label>
+                        <label class="form-label" for="admin_name">Account Name</label>
                         <input id="admin_name" class="form-control @error('admin_name') is-invalid @enderror" type="text" name="admin_name" value="{{ old('admin_name') }}" autocomplete="name">
                         @error('admin_name')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -104,7 +104,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label" for="admin_email">Admin Email</label>
+                        <label class="form-label" for="admin_email">Account Email</label>
                         <input id="admin_email" class="form-control @error('admin_email') is-invalid @enderror" type="email" name="admin_email" value="{{ old('admin_email') }}" autocomplete="username">
                         @error('admin_email')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -112,7 +112,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label" for="admin_password">Admin Password</label>
+                        <label class="form-label" for="admin_password">Account Password</label>
                         <input id="admin_password" class="form-control @error('admin_password') is-invalid @enderror" type="password" name="admin_password" autocomplete="new-password">
                         @error('admin_password')
                             <div class="invalid-feedback">{{ $message }}</div>

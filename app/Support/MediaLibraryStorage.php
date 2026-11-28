@@ -6,6 +6,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Illuminate\Validation\ValidationException;
 
 class MediaLibraryStorage
 {
@@ -19,6 +20,9 @@ class MediaLibraryStorage
     public static function store(UploadedFile $file): array
     {
         $extension = strtolower($file->getClientOriginalExtension());
+        if ($extension === 'ico' || ! SafeMedia::isSafeFile($file->getRealPath(), $extension)) {
+            throw ValidationException::withMessages(['file' => 'The file content does not match an allowed file type.']);
+        }
         $fileName = Str::uuid().($extension !== '' ? ".{$extension}" : '');
         $path = $file->storeAs(self::DIRECTORY, $fileName, self::DISK);
 
@@ -55,7 +59,7 @@ class MediaLibraryStorage
 
     private static function fileType(string $extension): string
     {
-        return in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'svg', 'gif'], true)
+        return SafeMedia::isImageExtension($extension)
             ? 'image'
             : 'document';
     }

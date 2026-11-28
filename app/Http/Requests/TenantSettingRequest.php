@@ -19,8 +19,8 @@ class TenantSettingRequest extends FormRequest
         $color = ['nullable', 'string', 'max:20', 'regex:/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/'];
 
         return [
-            'logo' => ['nullable', File::image(allowSvg: true)->max(2048), 'mimes:jpg,jpeg,png,webp,svg'],
-            'favicon' => ['nullable', 'file', 'mimes:jpg,jpeg,png,ico,webp,svg', 'max:1024'],
+            'logo' => ['nullable', File::image()->max(2048), 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp'],
+            'favicon' => ['nullable', 'file', 'mimes:jpg,jpeg,png,ico,webp', 'extensions:jpg,jpeg,png,ico,webp', 'max:1024'],
             'primary_color' => $color,
             'secondary_color' => $color,
             'accent_color' => $color,
@@ -31,7 +31,7 @@ class TenantSettingRequest extends FormRequest
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
             'custom_css' => ['nullable', 'string', 'max:200000', $this->safeCss(...)],
-            'custom_js' => ['nullable', 'string', 'max:200000', $this->safeJavaScript(...)],
+            'custom_js' => ['prohibited'],
             'timezone' => ['required', 'string', 'max:100'],
             'locale' => ['required', 'string', 'max:20'],
         ];
@@ -44,10 +44,4 @@ class TenantSettingRequest extends FormRequest
         }
     }
 
-    private function safeJavaScript(string $attribute, mixed $value, Closure $fail): void
-    {
-        if ($value && preg_match('~</?script~i', (string) $value)) {
-            $fail('Enter JavaScript without script tags.');
-        }
-    }
 }

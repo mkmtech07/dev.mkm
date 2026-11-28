@@ -66,7 +66,7 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
 
-            $table->index(['status', 'current_stage', 'expected_delivery_date']);
+            $table->index(['status', 'current_stage', 'expected_delivery_date'], 'client_projects_status_stage_delivery_idx');
             $table->index(['client_name', 'client_phone']);
             $table->index(['payment_status', 'due_amount']);
         });

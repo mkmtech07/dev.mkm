@@ -10,6 +10,8 @@ class InstallerRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        abort_unless(config('installer.enabled', false), 404);
+
         return app(InstallerService::class)->canInstall();
     }
 

@@ -43,7 +43,7 @@ class TenantTemplateRequest extends FormRequest
                 'integer',
                 Rule::exists('tenants', 'id')->whereNull('deleted_at'),
             ],
-            'thumbnail' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:2048'],
             'status' => ['nullable', 'boolean'],
             'is_default' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0'],

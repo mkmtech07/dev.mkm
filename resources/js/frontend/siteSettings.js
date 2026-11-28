@@ -24,7 +24,6 @@ const fallback = {
     metaDescription: 'Professional website powered by Laravel and Vue',
     metaKeywords: null,
     customCss: null,
-    customJs: null,
 };
 
 export const siteSettings = reactive({ ...fallback, ...injected });
@@ -122,23 +121,34 @@ export const loadTrackingIntegrations = () => {
         external.id = 'seo-google-analytics'; external.async = true;
         external.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga)}`;
         document.head.appendChild(external);
-        const inline = document.createElement('script');
-        inline.textContent = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config',${JSON.stringify(ga)});`;
-        document.head.appendChild(inline);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', ga);
     }
 
     const gtm = String(integrations.googleTagManager || '').trim();
     if (/^GTM-[A-Z0-9]+$/i.test(gtm) && ! document.getElementById('seo-google-tag-manager')) {
-        const script = document.createElement('script'); script.id = 'seo-google-tag-manager';
-        script.textContent = `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',${JSON.stringify(gtm)});`;
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+        const script = document.createElement('script'); script.id = 'seo-google-tag-manager'; script.async = true;
+        script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtm)}`;
         document.head.appendChild(script);
     }
 
     const pixel = String(integrations.facebookPixel || '').trim();
     if (/^\d{5,30}$/.test(pixel) && ! document.getElementById('seo-facebook-pixel')) {
-        const script = document.createElement('script'); script.id = 'seo-facebook-pixel';
-        script.textContent = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',${JSON.stringify(pixel)});fbq('track','PageView');`;
-        document.head.appendChild(script);
+        if (! window.fbq) {
+            const fbq = function () { fbq.callMethod ? fbq.callMethod.apply(fbq, arguments) : fbq.queue.push(arguments); };
+            fbq.push = fbq; fbq.loaded = true; fbq.version = '2.0'; fbq.queue = [];
+            window.fbq = fbq;
+            window._fbq = window._fbq || fbq;
+            const script = document.createElement('script'); script.id = 'seo-facebook-pixel'; script.async = true;
+            script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+            document.head.appendChild(script);
+        }
+        window.fbq('init', pixel);
+        window.fbq('track', 'PageView');
     }
 };
 
@@ -191,21 +201,6 @@ const applyCustomCode = () => {
         document.head.appendChild(style);
     }
 
-    const existingScript = document.getElementById('website-custom-js');
-    if (! siteSettings.customJs) {
-        existingScript?.remove();
-        return;
-    }
-
-    if (existingScript?.textContent === siteSettings.customJs) {
-        return;
-    }
-
-    existingScript?.remove();
-    const script = document.createElement('script');
-    script.id = 'website-custom-js';
-    script.textContent = siteSettings.customJs;
-    document.body.appendChild(script);
 };
 
 export const applyWebsiteSettings = () => {
@@ -238,7 +233,6 @@ const normalize = (settings) => ({
     metaDescription: settings.meta_description || fallback.metaDescription,
     metaKeywords: settings.meta_keywords || null,
     customCss: settings.custom_css || null,
-    customJs: settings.custom_js || null,
 });
 
 export const loadWebsiteSettings = async () => {

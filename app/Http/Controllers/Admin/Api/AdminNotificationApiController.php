@@ -103,7 +103,7 @@ class AdminNotificationApiController extends Controller
     private function ensureVisible(Request $request, AdminNotification $notification): void
     {
         abort_unless(
-            $notification->user_id === null || (int) $notification->user_id === (int) $request->user()->getKey(),
+            $notification->module !== 'erp' && ($notification->user_id === null || (int) $notification->user_id === (int) $request->user()->getKey()),
             404
         );
     }

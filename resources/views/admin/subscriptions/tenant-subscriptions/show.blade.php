@@ -33,9 +33,11 @@
                 </div>
             </div>
             <div class="card content-card">
-                <div class="card-header"><h3 class="h6 mb-0">Dates</h3></div>
+                <div class="card-header"><h3 class="h6 mb-0">Access term</h3></div>
                 <div class="card-body p-4">
                     <dl class="row mb-0">
+                        <dt class="col-5">Access type</dt><dd class="col-7">{{ \App\Models\TenantSubscription::label($tenantSubscription->accessType()) }}</dd>
+                        <dt class="col-5">Term status</dt><dd class="col-7">{{ \App\Models\TenantSubscription::label($tenantSubscription->accessStatus()) }}</dd>
                         <dt class="col-5">Start</dt><dd class="col-7">{{ $tenantSubscription->start_date?->format('d M Y') ?: 'Not set' }}</dd>
                         <dt class="col-5">End</dt><dd class="col-7">{{ $tenantSubscription->end_date?->format('d M Y') ?: 'No expiry' }}</dd>
                         <dt class="col-5">Trial</dt><dd class="col-7">{{ $tenantSubscription->trial_ends_at?->format('d M Y') ?: 'Not set' }}</dd>

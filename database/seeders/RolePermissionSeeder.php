@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Permission;
 use App\Models\Role;
-use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -96,7 +95,7 @@ class RolePermissionSeeder extends Seeder
         }
 
         $roles = [
-            Role::SUPER_ADMIN => ['name' => 'Super Admin', 'description' => 'Unrestricted CMS access.'],
+            Role::SUPER_ADMIN => ['name' => 'Super Admin', 'description' => 'Legacy role; platform access is managed through the server CLI.'],
             'admin' => ['name' => 'Admin', 'description' => 'Full operational CMS access without access-control administration.'],
             'editor' => ['name' => 'Editor', 'description' => 'Website content and publishing access.'],
             'manager' => ['name' => 'Manager', 'description' => 'Customer enquiries, newsletters, and reporting access.'],
@@ -131,10 +130,5 @@ class RolePermissionSeeder extends Seeder
             $role->permissions()->sync($allowed->pluck('id')->all());
         }
 
-        $mainAdmin = User::query()->oldest('id')->first();
-        $superAdminRole = Role::query()->where('slug', Role::SUPER_ADMIN)->first();
-        if ($mainAdmin && $superAdminRole) {
-            $mainAdmin->roles()->syncWithoutDetaching([$superAdminRole->id]);
-        }
     }
 }

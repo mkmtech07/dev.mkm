@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class QaChecklistService
@@ -25,6 +26,7 @@ class QaChecklistService
 
     public function generateRunNo(): string
     {
+        $this->requirePlatformAdmin();
         $prefix = 'QA-'.now()->format('Ym').'-';
         $latest = QaChecklistRun::withTrashed()
             ->where('run_no', 'like', $prefix.'%')
@@ -49,6 +51,7 @@ class QaChecklistService
      */
     public function createTemplate(array $data): QaChecklistTemplate
     {
+        $this->requirePlatformAdmin();
         return DB::transaction(function () use ($data): QaChecklistTemplate {
             $items = $data['items'] ?? [];
             unset($data['items']);
@@ -72,6 +75,7 @@ class QaChecklistService
      */
     public function updateTemplate(QaChecklistTemplate $template, array $data): QaChecklistTemplate
     {
+        $this->requirePlatformAdmin();
         return DB::transaction(function () use ($template, $data): QaChecklistTemplate {
             $oldValues = $template->getAttributes();
             $items = $data['items'] ?? [];
@@ -92,6 +96,7 @@ class QaChecklistService
 
     public function duplicateTemplate(QaChecklistTemplate $template): QaChecklistTemplate
     {
+        $this->requirePlatformAdmin();
         return DB::transaction(function () use ($template): QaChecklistTemplate {
             $template->load('items');
             $copy = $template->replicate(['slug', 'created_by', 'updated_by']);
@@ -132,6 +137,7 @@ class QaChecklistService
      */
     public function createRunFromProject(ClientProject $project, ?QaChecklistTemplate $template, array $data = []): QaChecklistRun
     {
+        $this->requirePlatformAdmin();
         $prefill = [
             'client_project_id' => $project->id,
             'tenant_id' => $project->tenant_id,
@@ -151,6 +157,8 @@ class QaChecklistService
      */
     public function createRun(array $data, ?QaChecklistTemplate $template = null): QaChecklistRun
     {
+        $this->requirePlatformAdmin();
+        $data = $this->validateRunTenant($data);
         return DB::transaction(function () use ($data, $template): QaChecklistRun {
             $templateId = $data['qa_checklist_template_id'] ?? null;
             $template = $template ?: ($templateId ? QaChecklistTemplate::query()->with('items')->find($templateId) : null);
@@ -188,6 +196,8 @@ class QaChecklistService
      */
     public function updateRun(QaChecklistRun $run, array $data): QaChecklistRun
     {
+        $this->requirePlatformAdmin();
+        $data = $this->validateRunTenant($data);
         $oldValues = $run->getAttributes();
         $run->update([
             ...$this->cleanRunData($data),
@@ -205,6 +215,7 @@ class QaChecklistService
      */
     public function updateRunItemStatus(QaChecklistRunItem $item, array $data): QaChecklistRunItem
     {
+        $this->requirePlatformAdmin();
         return DB::transaction(function () use ($item, $data): QaChecklistRunItem {
             $oldValues = $item->getAttributes();
             $status = $data['status'];
@@ -239,6 +250,7 @@ class QaChecklistService
 
     public function recalculateRunStats(QaChecklistRun $run): QaChecklistRun
     {
+        $this->requirePlatformAdmin();
         $counts = $run->items()
             ->select('status', DB::raw('count(*) as aggregate'))
             ->groupBy('status')
@@ -258,6 +270,7 @@ class QaChecklistService
 
     public function markRunPassed(QaChecklistRun $run): QaChecklistRun
     {
+        $this->requirePlatformAdmin();
         $oldValues = $run->getAttributes();
         $run = $this->recalculateRunStats($run);
         $status = ($run->failed_items > 0 || $run->needs_fix_items > 0) ? 'needs_fix' : 'passed';
@@ -276,6 +289,7 @@ class QaChecklistService
 
     public function markRunNeedsFix(QaChecklistRun $run): QaChecklistRun
     {
+        $this->requirePlatformAdmin();
         $oldValues = $run->getAttributes();
         $run->update([
             'status' => 'needs_fix',
@@ -290,6 +304,7 @@ class QaChecklistService
 
     public function approveRun(QaChecklistRun $run): QaChecklistRun
     {
+        $this->requirePlatformAdmin();
         $oldValues = $run->getAttributes();
         $run->update([
             'status' => 'approved',
@@ -413,6 +428,7 @@ class QaChecklistService
      */
     public function getQaStats(): array
     {
+        $this->requirePlatformAdmin();
         if (! Schema::hasTable('qa_checklist_runs')) {
             return ['pending' => 0, 'failed' => 0, 'needs_fix' => 0, 'approved' => 0];
         }
@@ -430,6 +446,7 @@ class QaChecklistService
      */
     public function dataFromProject(ClientProject $project): array
     {
+        $this->requirePlatformAdmin();
         return [
             'client_project_id' => $project->id,
             'tenant_id' => $project->tenant_id,
@@ -447,6 +464,7 @@ class QaChecklistService
      */
     public function dataFromTenant(Tenant $tenant): array
     {
+        $this->requirePlatformAdmin();
         return [
             'tenant_id' => $tenant->id,
             'title' => 'Final QA - '.$tenant->name,
@@ -494,6 +512,37 @@ class QaChecklistService
      * @param array<string, mixed> $data
      * @return array<string, mixed>
      */
+    private function requirePlatformAdmin(): void
+    {
+        abort_unless(Auth::user()?->isSuperAdmin(), 403);
+    }
+
+    /** @param array<string, mixed> $data @return array<string, mixed> */
+    private function validateRunTenant(array $data): array
+    {
+        $tenantId = $data['tenant_id'] ?? null;
+        if ($tenantId !== null && $tenantId !== '' &&
+            (! ctype_digit((string) $tenantId) || (int) $tenantId < 1 || ! Tenant::query()->whereKey($tenantId)->exists())) {
+            throw ValidationException::withMessages(['tenant_id' => 'Select an existing tenant.']);
+        }
+
+        if (! empty($data['client_project_id'])) {
+            $project = ClientProject::withoutTenant()->find($data['client_project_id']);
+            if (! $project) {
+                throw ValidationException::withMessages(['client_project_id' => 'Select an existing project.']);
+            }
+            if ($tenantId !== null && $tenantId !== '' && (int) $project->tenant_id !== (int) $tenantId) {
+                throw ValidationException::withMessages(['tenant_id' => 'The tenant must match the selected project.']);
+            }
+            if ($project->tenant_id && ! Tenant::query()->whereKey($project->tenant_id)->exists()) {
+                throw ValidationException::withMessages(['tenant_id' => 'Select an existing tenant.']);
+            }
+            $data['tenant_id'] = $project->tenant_id;
+        }
+
+        return $data;
+    }
+
     private function cleanRunData(array $data): array
     {
         return [

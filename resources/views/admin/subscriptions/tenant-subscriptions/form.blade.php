@@ -12,6 +12,28 @@
                     <div class="col-md-4"><label class="form-label" for="end_date">End date</label><input class="form-control @error('end_date') is-invalid @enderror" id="end_date" name="end_date" type="date" value="{{ old('end_date', $tenantSubscription->end_date?->format('Y-m-d')) }}">@error('end_date')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
                     <div class="col-md-4"><label class="form-label" for="trial_ends_at">Trial ends</label><input class="form-control @error('trial_ends_at') is-invalid @enderror" id="trial_ends_at" name="trial_ends_at" type="date" value="{{ old('trial_ends_at', $tenantSubscription->trial_ends_at?->format('Y-m-d')) }}">@error('trial_ends_at')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
                 </div>
+                <div class="row g-3 align-items-start mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="access_type">Access type</label>
+                        <select class="form-select @error('access_type') is-invalid @enderror" id="access_type" name="access_type">
+                            <option value="">Use plan billing cycle</option>
+                            @foreach(\App\Models\TenantSubscription::ACCESS_TYPES as $type)
+                                <option value="{{ $type }}" @selected(old('access_type', $tenantSubscription->access_type) === $type)>{{ $type === 'lifetime' ? 'Lifetime / one-time purchase' : ucfirst($type) }}</option>
+                            @endforeach
+                        </select>
+                        @error('access_type')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        <div class="form-text">For trials, enter an end date. Monthly and annual terms default to the plan duration or 30 and 365 days.</div>
+                    </div>
+                    <div class="col-md-6 pt-md-4">
+                        <input name="access_paused" type="hidden" value="0">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" id="access_paused" name="access_paused" type="checkbox" value="1" @checked(old('access_paused', $tenantSubscription->access_paused))>
+                            <label class="form-check-label" for="access_paused">Suspend access from this subscription</label>
+                        </div>
+                        @error('access_paused')<div class="text-danger small">{{ $message }}</div>@enderror
+                        <div class="form-text">Business overrides are managed in Business Details.</div>
+                    </div>
+                </div>
                 <div class="row g-3 mb-3">
                     <div class="col-md-3"><label class="form-label" for="amount">Amount <span class="text-danger">*</span></label><input class="form-control @error('amount') is-invalid @enderror" id="amount" name="amount" type="number" step="0.01" min="0" value="{{ old('amount', $tenantSubscription->amount ?? 0) }}" required>@error('amount')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
                     <div class="col-md-3"><label class="form-label" for="discount">Discount</label><input class="form-control @error('discount') is-invalid @enderror" id="discount" name="discount" type="number" step="0.01" min="0" value="{{ old('discount', $tenantSubscription->discount ?? 0) }}">@error('discount')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>

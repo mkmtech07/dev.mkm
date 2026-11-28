@@ -7,6 +7,7 @@
     <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
         <div><a class="small text-decoration-none" href="{{ route('admin.subscription-plans.index') }}">&larr; Plans</a><div class="d-flex align-items-center gap-2 mt-2"><h2 class="h4 mb-0">{{ $subscriptionPlan->name }}</h2><span class="badge {{ $subscriptionPlan->statusBadgeClass() }}">{{ $subscriptionPlan->status ? 'Active' : 'Inactive' }}</span></div><p class="text-secondary mb-0">{{ \App\Models\SubscriptionPlan::label($subscriptionPlan->billing_cycle) }} plan - {{ $subscriptionPlan->tenant_subscriptions_count }} subscriptions</p></div>
         <div class="d-flex gap-2">
+            @if(auth()->user()->hasPermission('module_manager.manage'))<a class="btn btn-outline-primary" href="{{ route('admin.subscription-plans.modules.edit', $subscriptionPlan) }}">Plan modules</a>@endif
             @if(auth()->user()->hasPermission('subscription_plans.edit'))<a class="btn btn-primary" href="{{ route('admin.subscription-plans.edit', $subscriptionPlan) }}">Edit</a>@endif
             @if(auth()->user()->hasPermission('tenant_subscriptions.create'))<a class="btn btn-outline-primary" href="{{ route('admin.tenant-subscriptions.create', ['subscription_plan_id' => $subscriptionPlan->id]) }}">Use plan</a>@endif
         </div>

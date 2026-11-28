@@ -1,26 +1,27 @@
 @extends('layouts.admin')
 
 @section('title', $tenant->name)
-@section('page-title', 'Tenant Details')
+@section('page-title', 'Business Details')
 
 @section('content')
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div>
             <h2 class="h5 mb-1">{{ $tenant->name }}</h2>
-            <p class="text-secondary mb-0">{{ $tenant->is_demo ? 'Client demo tenant' : 'Tenant' }} for {{ $tenant->publicUrl() }}</p>
+            <p class="text-secondary mb-0">{{ $tenant->is_demo ? 'Demo site' : 'Business site' }} · {{ $tenant->publicUrl() }}</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
             @if(auth()->user()->hasPermission('tenants.switch'))
                 <form method="POST" action="{{ route('admin.tenants.switch') }}">
                     @csrf
                     <input name="tenant_id" type="hidden" value="{{ $tenant->id }}">
-                    <button class="btn btn-outline-secondary" type="submit">Switch to tenant</button>
+                    <button class="btn btn-outline-secondary" type="submit">Use CMS site</button>
                 </form>
             @endif
             @if(auth()->user()->hasPermission('tenants.settings'))
-                <a class="btn btn-outline-primary" href="{{ route('admin.tenants.settings.edit', $tenant) }}">Settings</a>
+                <a class="btn btn-outline-primary" href="{{ route('admin.tenants.settings.edit', $tenant) }}">CMS settings</a>
             @endif
             @if(auth()->user()->hasPermission('tenants.edit'))
+                <a class="btn btn-outline-primary" href="{{ route('admin.tenants.members.index', $tenant) }}">Members</a>
                 <a class="btn btn-primary" href="{{ route('admin.tenants.edit', $tenant) }}">Edit</a>
             @endif
         </div>
@@ -37,6 +38,12 @@
                     <dl class="row mb-0">
                         <dt class="col-5">Status</dt>
                         <dd class="col-7"><span class="badge {{ $tenant->statusBadgeClass() }}">{{ $tenant->statusLabel() }}</span></dd>
+                        <dt class="col-5">Created</dt>
+                        <dd class="col-7">{{ $tenant->created_at?->toFormattedDateString() ?? '—' }}</dd>
+                        <dt class="col-5">Members</dt>
+                        <dd class="col-7">{{ $tenant->active_members_count }} active of {{ $tenant->memberships_count }}</dd>
+                        <dt class="col-5">Active owners</dt>
+                        <dd class="col-7">{{ $tenant->activeOwners->pluck('user.name')->join(', ') ?: 'Unassigned' }}</dd>
                         <dt class="col-5">Slug</dt>
                         <dd class="col-7">{{ $tenant->slug }}</dd>
                         <dt class="col-5">Subdomain</dt>
@@ -116,6 +123,9 @@
         </div>
 
         <div class="col-xl-8">
+            @if(auth()->user()->hasPermission('module_manager.manage'))
+                @include('admin.modules.business')
+            @endif
             <div class="card content-card mb-4">
                 <div class="card-header">
                     <h2 class="h5 mb-1">Content counts</h2>

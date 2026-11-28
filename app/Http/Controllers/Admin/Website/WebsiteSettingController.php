@@ -34,7 +34,11 @@ class WebsiteSettingController extends Controller
     public function update(WebsiteSettingRequest $request): RedirectResponse
     {
         $settings = $this->settings();
-        $data = $request->safe()->except([...self::IMAGE_FIELDS, ...MediaPicker::fieldInputs(self::IMAGE_FIELDS)]);
+        $data = $request->safe()->except(['custom_js', ...self::IMAGE_FIELDS, ...MediaPicker::fieldInputs(self::IMAGE_FIELDS)]);
+        if (! $request->user()?->isSuperAdmin() && array_key_exists('custom_css', $data)) {
+            abort_unless(($data['custom_css'] ?: null) === ($settings->custom_css ?: null), 403);
+            unset($data['custom_css']);
+        }
         $oldImages = [];
 
         foreach (self::IMAGE_FIELDS as $field) {

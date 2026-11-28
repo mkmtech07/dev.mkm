@@ -57,7 +57,7 @@ class TenantSubscriptionController extends Controller
 
     public function store(TenantSubscriptionRequest $request, SubscriptionService $service): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $service->prepareAccessPeriod($request->validated());
         $totals = $service->calculateTotals($data['amount'], $data['discount'] ?? 0, $data['tax'] ?? 0, $data['paid_amount'] ?? 0);
         $subscription = TenantSubscription::create([
             ...$data,
@@ -93,7 +93,7 @@ class TenantSubscriptionController extends Controller
 
     public function update(TenantSubscriptionRequest $request, TenantSubscription $tenantSubscription, SubscriptionService $service): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $service->prepareAccessPeriod($request->validated(), $tenantSubscription);
         $totals = $service->calculateTotals($data['amount'], $data['discount'] ?? 0, $data['tax'] ?? 0, $data['paid_amount'] ?? 0);
         $tenantSubscription->update([...$data, ...$totals]);
         $service->updateSubscriptionPaymentStatus($tenantSubscription);

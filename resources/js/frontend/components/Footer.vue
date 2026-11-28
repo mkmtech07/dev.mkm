@@ -277,10 +277,8 @@ onBeforeUnmount(() => {
                     </ul>
                 </div>
             </div>
-        </div>
 
-        <div class="footer-bottom py-3">
-            <div class="container text-center text-md-start small text-white-50">
+            <div class="footer-copyright small text-white-50">
                 {{ settings.copyright_text || `© ${currentYear} ${siteSettings.siteName}. All rights reserved.` }}
             </div>
         </div>
@@ -336,9 +334,8 @@ onBeforeUnmount(() => {
     align-items: center;
 }
 
-.footer-bottom {
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(0, 0, 0, 0.16);
+.footer-copyright {
+    margin-top: 2rem;
 }
 
 .newsletter-form .form-control {

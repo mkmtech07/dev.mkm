@@ -12,6 +12,7 @@ export default defineConfig({
                 'resources/css/admin.css',
                 'resources/js/admin.js',
                 'resources/js/frontend/app.js',
+                'resources/js/shop/app.js',
             ],
             refresh: true,
         }),

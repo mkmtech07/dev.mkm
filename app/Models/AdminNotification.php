@@ -55,13 +55,14 @@ class AdminNotification extends Model
 
     public function scopeVisibleTo(Builder $query, ?User $user): Builder
     {
-        return $query->where(function (Builder $query) use ($user) {
-            $query->whereNull('user_id');
+        return $query->where(fn (Builder $query) => $query->whereNull('module')->orWhere('module', '!=', 'erp'))
+            ->where(function (Builder $query) use ($user) {
+                $query->whereNull('user_id');
 
-            if ($user) {
-                $query->orWhere('user_id', $user->getKey());
-            }
-        });
+                if ($user) {
+                    $query->orWhere('user_id', $user->getKey());
+                }
+            });
     }
 
     public function scopeUnread(Builder $query): Builder

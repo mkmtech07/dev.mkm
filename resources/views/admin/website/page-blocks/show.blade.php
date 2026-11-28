@@ -28,7 +28,10 @@
 
                     @if ($pageBlock->content)
                         @if ($pageBlock->type === 'custom_html')
-                            <div class="border rounded p-3">{!! $pageBlock->publicContent() !!}</div>
+                            <div class="border rounded p-3" data-safe-html-preview>
+                                <textarea hidden data-preview-source>{{ $pageBlock->content }}</textarea>
+                                <div data-preview-target>Enable JavaScript to view the sanitized preview.</div>
+                            </div>
                         @else
                             <div class="text-secondary" style="white-space: pre-line;">{{ $pageBlock->content }}</div>
                         @endif

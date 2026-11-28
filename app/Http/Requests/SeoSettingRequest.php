@@ -8,7 +8,7 @@ class SeoSettingRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return (bool) $this->user()?->isSuperAdmin();
     }
 
     protected function prepareForValidation(): void
@@ -33,12 +33,12 @@ class SeoSettingRequest extends FormRequest
             'default_robots_follow' => ['required', 'boolean'],
             'sitemap_cache_minutes' => ['required', 'integer', 'min:1', 'max:10080'],
             'robots_content' => ['nullable', 'string'],
-            'google_analytics_id' => ['nullable', 'string', 'max:100'],
-            'google_tag_manager_id' => ['nullable', 'string', 'max:100'],
+            'google_analytics_id' => ['nullable', 'string', 'max:100', 'regex:/^(?:G|UA)-[A-Z0-9-]+$/i'],
+            'google_tag_manager_id' => ['nullable', 'string', 'max:100', 'regex:/^GTM-[A-Z0-9]+$/i'],
             'google_search_console_code' => ['nullable', 'string', 'max:500'],
-            'facebook_pixel_id' => ['nullable', 'string', 'max:100'],
-            'custom_head_code' => ['nullable', 'string'],
-            'custom_body_code' => ['nullable', 'string'],
+            'facebook_pixel_id' => ['nullable', 'string', 'regex:/^\d{5,30}$/'],
+            'custom_head_code' => ['prohibited'],
+            'custom_body_code' => ['prohibited'],
             'status' => ['required', 'boolean'],
         ];
     }

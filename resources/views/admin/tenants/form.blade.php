@@ -7,13 +7,12 @@
     <div class="col-xl-8">
         <div class="card content-card mb-4">
             <div class="card-header">
-                <h2 class="h5 mb-1">Tenant identity</h2>
-                <p class="text-secondary small mb-0">Set the demo name, URL handle, and client contact details.</p>
+                <h2 class="h5 mb-0">Business information</h2>
             </div>
             <div class="card-body p-4">
                 <div class="row g-3 mb-3">
                     <div class="col-md-7">
-                        <label class="form-label" for="name">Tenant name <span class="text-danger">*</span></label>
+                        <label class="form-label" for="name">Business name <span class="text-danger">*</span></label>
                         <input class="form-control @error('name') is-invalid @enderror" id="name" name="name" type="text" value="{{ old('name', $tenant->name) }}" maxlength="255" required>
                         @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
@@ -21,7 +20,7 @@
                         <label class="form-label" for="slug">Slug <span class="text-danger">*</span></label>
                         <input class="form-control @error('slug') is-invalid @enderror" id="slug" name="slug" type="text" value="{{ old('slug', $tenant->slug) }}" maxlength="120" @readonly($tenant->isDefault()) required>
                         @if($tenant->isDefault())
-                            <div class="form-text">The default tenant slug is locked.</div>
+                            <div class="form-text">The default CMS site slug is locked.</div>
                         @endif
                         @error('slug') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
@@ -46,30 +45,24 @@
                     Point subdomains or custom domains to this Laravel app. Host resolution happens automatically after DNS reaches the server.
                 </div>
 
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <label class="form-label" for="client_name">Client name</label>
-                        <input class="form-control @error('client_name') is-invalid @enderror" id="client_name" name="client_name" type="text" value="{{ old('client_name', $tenant->client_name) }}" maxlength="255">
-                        @error('client_name') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label" for="client_email">Client email</label>
-                        <input class="form-control @error('client_email') is-invalid @enderror" id="client_email" name="client_email" type="email" value="{{ old('client_email', $tenant->client_email) }}" maxlength="255">
-                        @error('client_email') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label" for="client_phone">Client phone</label>
-                        <input class="form-control @error('client_phone') is-invalid @enderror" id="client_phone" name="client_phone" type="text" value="{{ old('client_phone', $tenant->client_phone) }}" maxlength="50">
-                        @error('client_phone') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    </div>
+                @include('admin.business.contact-fields')
+
+                <div class="mt-3">
+                    <label class="form-label" for="owner_email">Assign owner by email</label>
+                    <input class="form-control @error('owner_email') is-invalid @enderror" id="owner_email" name="owner_email" type="email" value="{{ old('owner_email') }}" maxlength="255" aria-describedby="owner-help">
+                    <div class="form-text" id="owner-help">Enter the email of an existing account to give it active owner access.</div>
+                    @error('owner_email') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    @if($tenant->exists && $tenant->activeOwners->isNotEmpty())
+                        <div class="form-text">Current owners: {{ $tenant->activeOwners->pluck('user.name')->join(', ') }}</div>
+                    @endif
                 </div>
             </div>
         </div>
 
         <div class="card content-card">
             <div class="card-header">
-                <h2 class="h5 mb-1">Allowed modules</h2>
-                <p class="text-secondary small mb-0">Track which CMS areas are expected for this client demo.</p>
+                <h2 class="h5 mb-1">CMS planning flags</h2>
+                <p class="text-secondary small mb-0">Track the CMS areas planned for this site. Configure business modules in Business Details.</p>
             </div>
             <div class="card-body p-4">
                 <div class="row g-2">
@@ -91,7 +84,7 @@
         <div class="card content-card mb-4">
             <div class="card-header">
                 <h2 class="h5 mb-1">Status</h2>
-                <p class="text-secondary small mb-0">Control public availability for this tenant.</p>
+                <p class="text-secondary small mb-0">Controls access to the business workspace and public site.</p>
             </div>
             <div class="card-body p-4">
                 <div class="mb-3">
@@ -103,14 +96,15 @@
                     </select>
                     @if($tenant->isDefault())
                         <input name="status" type="hidden" value="{{ \App\Models\Tenant::STATUS_ACTIVE }}">
+                        <div class="form-text">The default CMS site stays active.</div>
                     @endif
                     @error('status') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
 
                 <input name="is_demo" type="hidden" value="0">
                 <div class="form-check form-switch mb-3">
-                    <input class="form-check-input" id="is_demo" name="is_demo" type="checkbox" value="1" @checked(old('is_demo', $tenant->is_demo ?? true)) @disabled($tenant->isDefault())>
-                    <label class="form-check-label" for="is_demo">Demo tenant</label>
+                    <input class="form-check-input" id="is_demo" name="is_demo" type="checkbox" value="1" @checked(old('is_demo', $tenant->is_demo ?? false)) @disabled($tenant->isDefault())>
+                    <label class="form-check-label" for="is_demo">Demo site</label>
                 </div>
 
                 <div class="mb-3">
